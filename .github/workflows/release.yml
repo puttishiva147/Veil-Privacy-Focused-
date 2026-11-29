@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ["v*"]
     paths:
       - "app/build.gradle.kts"
       - ".github/workflows/release.yml"
@@ -85,6 +86,20 @@ jobs:
           KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew --no-daemon --stacktrace :app:assembleRelease
 
+      - name: Publish versioned GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "v$VERSION_NAME"
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK_PATH"
+          gh release create "$GITHUB_REF_NAME" "$APK_PATH#VEIL-$VERSION_NAME.apk" \\
+            --title "VEIL $VERSION_NAME" \\
+            --notes "VEIL $VERSION_NAME — signed Android release. See the project changelog for details."
+
       - name: Publish direct APK on the GitHub Pages website
         uses: actions/checkout@v4.2.2
         with:
@@ -109,7 +124,7 @@ jobs:
           manifest = pathlib.Path("site/docs/version.json")
           manifest.write_text(json.dumps({
               "version": version,
-              "notes": "VEIL " + version + ": responsive app selection, production UI hardening, and improved local credential hashing."
+              "notes": "VEIL " + version + ": VUPL pairing responsiveness, notification reliability, and background processing improvements."
           }, indent=2), encoding="utf-8")
 
           index = pathlib.Path("site/docs/index.html")
