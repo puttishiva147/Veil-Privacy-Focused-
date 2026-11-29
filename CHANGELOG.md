@@ -5,6 +5,7 @@
 - Request camera permission before QR scanning and provide a clear denial state.
 - Refresh notification-listener status after Android reconnects the listener and explain the restricted-settings recovery path.
 - Restore a responsive, dark monochrome VEIL pairing screen with explicit progress and error states.
+- Remove Room's destructive migration fallback so unknown schema upgrades cannot silently erase protected contacts, rules, and local event history; supported 5→6→7 migrations remain explicit.
 - Version code: 42 (previous: 4.5.7 / 41).
 
 ## 4.5.6
