@@ -58,7 +58,9 @@ abstract class VeilDatabase : RoomDatabase() {
                     "veil_privacy_database.db"
                 )
                     .addMigrations(MIGRATION_5_6, MIGRATION_6_7)
-                    .fallbackToDestructiveMigration()
+                    // Never erase the local protection rules and private event history to
+                    // recover from an unknown schema version. Fail visibly instead so a
+                    // reviewed, data-preserving migration can be added for that version.
                     .build()
                 INSTANCE = instance
                 instance
