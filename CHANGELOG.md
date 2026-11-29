@@ -1,5 +1,12 @@
 # VEIL Changelog
 
+## 4.5.8
+- Move VUPL dictionary initialization, QR encoding, Android Keystore operations, and message encryption/decryption off the main thread; reuse the validated paired engine during the app process.
+- Request camera permission before QR scanning and provide a clear denial state.
+- Refresh notification-listener status after Android reconnects the listener and explain the restricted-settings recovery path.
+- Restore a responsive, dark monochrome VEIL pairing screen with explicit progress and error states.
+- Version code: 42 (previous: 4.5.7 / 41).
+
 ## 4.5.6
 - Fix the responsive Choose an app layout so the Done action remains reachable on constrained screens.
 - Hide developer-only Real-Time Test Studio and test-alert actions from production builds.
