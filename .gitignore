@@ -34,3 +34,26 @@ google-services.json
 *.apk
 *.aab
 **/build/
+
+# Additional environment and secret protection
+.env.*
+!.env.example
+!.env.template
+secrets.properties
+*.local
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+google-services.json
+**/google-services.json
+service-account*.json
+*serviceAccount*.json
+firebase-adminsdk*.json
+credentials*.json
+*.sqlite
+*.db
+*.apk
+*.aab
