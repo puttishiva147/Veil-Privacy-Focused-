@@ -199,3 +199,13 @@ No repository license file was found during this README update. Until a license 
 - **Documentation reviewed:** 15 November 2026
 
 Repository creation time and latest source update are maintained by GitHub repository metadata and commit history. The documentation review date above is not a substitute for either timestamp. Third-party libraries, APIs, trademarks and platform components retain their respective owners' rights and licence terms.
+
+## Creator and official project links
+
+Created by **Putti Shiva Mallaya** (also known as **Shiva Putti** and **Shiva Mallaya**).
+
+- Official portfolio: https://shiva-personal-portfolio.vercel.app/
+- Complete project directory: https://the-index-public.vercel.app/
+- App catalogue: https://appkart-bay.vercel.app/
+
+These names refer to the same creator. This repository documents this project; the official project directory links to other independent projects and their respective sources.
