@@ -209,3 +209,9 @@ Created by **Putti Shiva Mallaya** (also known as **Shiva Putti** and **Shiva Ma
 - App catalogue: https://appkart-bay.vercel.app/
 
 These names refer to the same creator. This repository documents this project; the official project directory links to other independent projects and their respective sources.
+
+## Creator & Founder
+
+**Putti Shiva Mallaya — Founder of EZflexz.**
+
+EZflexz is the founder's public-facing technology and creative brand. EZflexz Studios represents its creative and production work. SHIVA TECHNOLOGIES GROUP (STG) is the broader corporate identity and organizational umbrella. This project remains documented according to its own product identity and scope.
