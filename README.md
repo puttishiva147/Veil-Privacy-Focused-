@@ -5,6 +5,10 @@
 # VEIL — Variable Event Identity Layer
 
 <p align="center">
+  <a href="https://shiva-technologies-group.vercel.app/"><img src="https://img.shields.io/badge/Explore%20STG-Official%20Website-C9A96E?style=for-the-badge&labelColor=111111" alt="Explore Shiva Technologies Group" /></a>
+</p>
+
+<p align="center">
 
   **[🌐 Official VEIL website](https://puttishiva147.github.io/Veil-Privacy-Focused-/)** · **[Privacy & Data Handling](https://puttishiva147.github.io/Veil-Privacy-Focused-/privacy.html)** · **[Download the Android APK](https://github.com/puttishiva147/Veil-Privacy-Focused-/releases)**
 
