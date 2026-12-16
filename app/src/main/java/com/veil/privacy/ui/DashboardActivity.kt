@@ -223,6 +223,13 @@ class DashboardActivity : AppCompatActivity() {
         binding.btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        binding.btnPrivateMessaging.setOnClickListener {
+            if (VeilPrefs.isSessionUnlocked) {
+                startActivity(Intent(this, VeilMessagingActivity::class.java))
+            } else {
+                authLauncher.launch(Intent(this, AuthLockActivity::class.java))
+            }
+        }
         listOf(binding.tabChats, binding.tabNotifications, binding.tabContacts,
             binding.btnNotificationBell, binding.btnSettings).forEach(::addInteractionFeedback)
         if (VeilPrefs.isSessionUnlocked) {
