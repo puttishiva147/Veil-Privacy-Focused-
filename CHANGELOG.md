@@ -1,5 +1,16 @@
 # VEIL Changelog
 
+## 4.5.8
+- Add VEIL1 message payloads using AES-256-GCM authenticated encryption and a fresh random nonce per message.
+- Add Android Keystore-protected storage for the active conversation key and pairing-code import/export.
+- Add a native Private Messaging screen with encrypt-and-share and incoming share-sheet/paste decoding.
+- Decode authenticated VEIL1 text found in supported-app notifications before saving the protected inbox event.
+- Add a dashboard entry for Private Messaging while preserving the existing notification-protection workflow.
+- Add encryption/decryption unit tests.
+- Version code: 42 (previous: 4.5.7 / 41).
+
+**Messaging scope:** Android's app sandbox does not allow VEIL to rewrite another app's composer or silently read its private chat database. Outbound messages use the Android share sheet; incoming messages can be decoded through VEIL's share target, paste flow, or when a supported-app notification exposes the complete payload. Pairing codes must be exchanged through a separately verified channel.
+
 ## 4.5.6
 - Fix the responsive Choose an app layout so the Done action remains reachable on constrained screens.
 - Hide developer-only Real-Time Test Studio and test-alert actions from production builds.

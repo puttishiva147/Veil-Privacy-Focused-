@@ -57,6 +57,20 @@
                 android:textSize="10.5sp" />
         </LinearLayout>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnPrivateMessaging"
+            style="@style/Widget.Veil.Button.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="4dp"
+            android:minWidth="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="10dp"
+            android:text="Private"
+            android:textSize="11sp"
+            android:contentDescription="Open VEIL encrypted private messaging" />
+
         <FrameLayout
             android:layout_width="48dp"
             android:layout_height="48dp">
