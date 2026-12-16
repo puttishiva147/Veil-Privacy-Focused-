@@ -7,6 +7,8 @@ import com.veil.privacy.model.ProtectionRule
 import com.veil.privacy.model.SelectedContact
 import com.veil.privacy.privacy.RuleMatchingEngine
 import com.veil.privacy.storage.VeilInbox
+import com.veil.privacy.messaging.VeilConversationKeyStore
+import com.veil.privacy.messaging.VeilMessageCrypto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -132,6 +134,20 @@ class VeilNotificationListener : BaseNotificationListenerService() {
 
         emitDiagnostic("PARSE", "Notification content parsed successfully")
 
+        // VEIL1 payloads from a paired sender are authenticated and decoded before
+        // the protected event is stored, so VEIL's inbox shows ordinary readable text.
+        val displayParsed = if (VeilMessageCrypto.isVeilPayload(parsed.message)) {
+            runCatching {
+                val decoded = VeilConversationKeyStore.decrypt(this, parsed.message)
+                    ?: error("Unrecognised VEIL payload")
+                parsed.copy(message = decoded)
+            }.onFailure {
+                emitDiagnostic("DECRYPT", "Encrypted message could not be authenticated or decoded", false)
+            }.getOrDefault(parsed)
+        } else {
+            parsed
+        }
+
         // 5. Capture live RemoteInput reply action if exposed by messaging app
         val replyActionPair = NotificationReplyRegistry.findReplyAction(sbn.notification)
         if (replyActionPair != null && sbn.key != null) {
@@ -167,7 +183,7 @@ class VeilNotificationListener : BaseNotificationListenerService() {
         // 7. Evaluate and process against configured VEIL rules
         serviceScope.launch {
             try {
-                processIncomingProtectedNotification(sbn, parsed, replyActionPair)
+                processIncomingProtectedNotification(sbn, displayParsed, replyActionPair)
             } catch (e: Exception) {
                 emitDiagnostic("PROCESS", "Notification processing failed (${e.javaClass.simpleName})", false)
             }
