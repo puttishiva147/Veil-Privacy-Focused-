@@ -277,7 +277,7 @@ class SecuritySetupActivity : AppCompatActivity() {
     }
 
     private fun updateSummaryUI() {
-        binding.tvSummaryPassword.text = "• Master PIN: ✓ Configured & Hashed (Salted SHA-256)"
+        binding.tvSummaryPassword.text = "• Master PIN: ✓ Configured & Hashed (Salted PBKDF2-SHA256)"
         binding.tvSummaryBiometric.text = if (biometricEnabled) {
             "• Fingerprint: ✓ Enabled"
         } else {

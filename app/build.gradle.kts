@@ -16,8 +16,8 @@ android {
     applicationId = "com.veil.privacy"
     minSdk = 26
     targetSdk = 35
-    versionCode = 42
-    versionName = "4.5.8"
+    versionCode = 43
+    versionName = "4.5.9"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

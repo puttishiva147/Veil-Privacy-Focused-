@@ -1,0 +1,81 @@
+name: VEIL release candidate
+
+on:
+  push:
+    branches: ["claude/**"]
+  workflow_dispatch:
+
+jobs:
+  emulator:
+    name: Emulator test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Create throwaway debug key
+        run: keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Run notification pipeline on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest > emulator.log 2>&1
+      - name: Report failures
+        if: failure()
+        run: python3 .github/scripts/report-failures.py emulator.log
+
+  prerelease:
+    name: Test, build and publish prerelease
+    needs: emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      # Same key as the existing appkart-latest builds, so this installs over them.
+      - name: Restore persistent debug signing key
+        id: key
+        uses: actions/cache/restore@v4
+        with:
+          path: debug.keystore
+          key: veil-debug-signing-key-v1
+      - name: Require the persistent key
+        if: steps.key.outputs.cache-hit != 'true'
+        run: |
+          echo "::error::Persistent debug signing key is not in the cache; not publishing an APK that cannot update existing installs."
+          exit 1
+      - name: Unit tests and APK
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug > build.log 2>&1
+      - name: Report failures
+        if: failure()
+        run: python3 .github/scripts/report-failures.py build.log
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          TAG="v${VERSION}-rc.${GITHUB_RUN_NUMBER}"
+          cp app/build/outputs/apk/debug/app-debug.apk "VEIL-${VERSION}-debug.apk"
+          SUM="$(sha256sum "VEIL-${VERSION}-debug.apk" | cut -d' ' -f1)"
+          gh release create "$TAG" "VEIL-${VERSION}-debug.apk" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "VEIL ${VERSION} (release candidate, debug-signed)" \
+            --notes "Debug-signed build. Unit tests and the emulator notification test (API 34) passed. Not tested on a physical device or against real WhatsApp, Instagram, Telegram or Snapchat notifications. SHA-256: ${SUM}"

@@ -585,6 +585,9 @@ class VeilPrefs(context: Context) {
         }
     }
 
+    fun hasCustomDecoyLists(): Boolean =
+        prefs.contains(KEY_DECOY_NAMES) || prefs.contains(KEY_DECOY_MESSAGES)
+
     fun getDecoyNames(): List<String> {
         val defaultList = getThemeDefaultNames()
         val jsonString = prefs.getString(KEY_DECOY_NAMES, null) ?: return defaultList

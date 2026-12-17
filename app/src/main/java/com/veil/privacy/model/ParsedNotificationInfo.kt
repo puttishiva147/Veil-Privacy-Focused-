@@ -11,7 +11,9 @@ data class ParsedNotificationInfo(
     val packageName: String,
     val notificationKey: String?,
     val timestamp: Long = System.currentTimeMillis(),
-    val isMediaOrAttachment: Boolean = false
+    val isMediaOrAttachment: Boolean = false,
+    /** True when [timestamp] is the message's own time rather than the notification post time. */
+    val hasMessageTime: Boolean = false
 ) {
     fun getNotificationType(): NotificationType {
         return when {
