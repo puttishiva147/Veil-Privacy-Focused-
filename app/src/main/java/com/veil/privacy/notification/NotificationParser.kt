@@ -105,6 +105,7 @@ class NotificationParser {
         }
 
         val isMedia = isMediaNotification(notification, extras, cleanMessage)
+        val messageTime = lastMessageTime(notification)
 
         return ParsedNotificationInfo(
             sender = cleanSender,
@@ -112,9 +113,17 @@ class NotificationParser {
             isCall = isCall,
             packageName = packageName,
             notificationKey = notificationKey,
-            timestamp = postTime,
-            isMediaOrAttachment = isMedia
+            timestamp = messageTime ?: postTime,
+            isMediaOrAttachment = isMedia,
+            hasMessageTime = messageTime != null
         )
+    }
+
+    private fun lastMessageTime(notification: Notification): Long? = try {
+        NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
+            ?.messages?.lastOrNull()?.timestamp?.takeIf { it > 0L }
+    } catch (_: Exception) {
+        null
     }
 
     /**

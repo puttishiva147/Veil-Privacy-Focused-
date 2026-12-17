@@ -188,7 +188,7 @@ class RuleMatchingEngine {
         val substringCandidates = rules.filter { rule ->
             val strippedRule = stripPunctuation(rule.normalizedContactName)
             if (strippedRule.length >= 4 && strippedIncoming.length >= 4) {
-                strippedIncoming.contains(strippedRule) || strippedRule.contains(strippedIncoming)
+                containsWords(strippedIncoming, strippedRule) || containsWords(strippedRule, strippedIncoming)
             } else false
         }
         if (substringCandidates.size == 1) {
@@ -210,6 +210,10 @@ class RuleMatchingEngine {
 
         return null
     }
+
+    /** "Ravi" is inside "Ravi Kumar" but not inside "Pravin". */
+    private fun containsWords(text: String, part: String): Boolean =
+        " ${text.replace("\\s+".toRegex(), " ")} ".contains(" ${part.replace("\\s+".toRegex(), " ")} ")
 
     private fun extractBaseName(name: String): String {
         val parenIndex = name.indexOf('(')

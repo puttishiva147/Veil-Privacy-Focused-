@@ -1,5 +1,14 @@
 # VEIL Changelog
 
+## 4.5.9
+- Fix: later messages in the same chat were treated as duplicates and left on screen with the real name and text.
+- Fix: a decoy name and message typed by the user are now shown as typed instead of being replaced by rotation.
+- Fix: edited decoy lists now take part in dynamic rotation.
+- Fix: the "protected calls" switch in Settings now takes effect.
+- Fix: a short contact name no longer matches inside an unrelated name (for example "Ravi" and "Pravin").
+- Add unit tests and an emulator test covering the notification pipeline.
+- Version code: 43 (previous: 4.5.8 / 42).
+
 ## 4.5.8
 - Add VEIL1 message payloads using AES-256-GCM authenticated encryption and a fresh random nonce per message.
 - Add Android Keystore-protected storage for the active conversation key and pairing-code import/export.

@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -30,6 +32,7 @@ import kotlinx.coroutines.withContext
 class VeilNotificationListener : BaseNotificationListenerService() {
 
     private val ruleMatchingEngine = RuleMatchingEngine()
+    private val processingLock = Mutex()
     private lateinit var inbox: VeilInbox
     private lateinit var notificationManager: VeilNotificationManager
 
@@ -183,10 +186,24 @@ class VeilNotificationListener : BaseNotificationListenerService() {
         // 7. Evaluate and process against configured VEIL rules
         serviceScope.launch {
             try {
-                processIncomingProtectedNotification(sbn, displayParsed, replyActionPair)
+                processingLock.withLock {
+                    processIncomingProtectedNotification(sbn, displayParsed, replyActionPair)
+                }
             } catch (e: Exception) {
                 emitDiagnostic("PROCESS", "Notification processing failed (${e.javaClass.simpleName})", false)
             }
+        }
+    }
+
+    private fun suppressOriginal(sbn: StatusBarNotification) {
+        if (!preferences.isHideOriginalEnabled) return
+        try {
+            sbn.key?.let { cancelNotification(it) }
+            emitDiagnostic("SUPPRESS", "Requested suppression of the matched notification")
+        } catch (_: SecurityException) {
+            emitDiagnostic("SUPPRESS", "Android restricted notification suppression", false)
+        } catch (e: Exception) {
+            emitDiagnostic("SUPPRESS", "Notification suppression failed (${e.javaClass.simpleName})", false)
         }
     }
 
@@ -289,8 +306,8 @@ class VeilNotificationListener : BaseNotificationListenerService() {
 
         emitDiagnostic("RULE", "Matched a protection rule")
 
-        // Call disguise toggle check
-        if (parsed.isCall && !matchedRule.isCallDisguiseEnabled) {
+        // Call disguise toggle check (global Settings switch and per-rule switch)
+        if (parsed.isCall && (!preferences.isProtectedCallsEnabled || !matchedRule.isCallDisguiseEnabled)) {
             emitDiagnostic("CALL", "Call disguise disabled for this rule. Untouched.")
             return
         }
@@ -311,29 +328,26 @@ class VeilNotificationListener : BaseNotificationListenerService() {
             )
         }
 
-        // Stable event identification and deduplication: prevent duplicate notification events
+        // Messaging apps reuse one notification key per chat, so the key says nothing about
+        // whether the content is new. Only identical content counts as a repost.
         val isDuplicate = withContext(Dispatchers.IO) {
-            val hasKey = !parsed.notificationKey.isNullOrBlank() &&
-                database.protectedEventDao().hasEventWithNotificationKey(parsed.notificationKey) > 0
-            val hasRecentContent = database.protectedEventDao().isRecentDuplicate(
+            database.protectedEventDao().isRecentDuplicate(
                 conversationId = targetConversation,
                 realMessage = parsed.message,
-                minTimestamp = parsed.timestamp - 10000L
+                minTimestamp = NotificationPolicy.duplicateWindowStart(parsed)
             ) > 0
-            hasKey || hasRecentContent
         }
         if (isDuplicate) {
-            emitDiagnostic("DEDUP", "Ignored duplicate notification event (${parsed.notificationKey ?: targetConversation})")
+            // A repost still carries the real name and text, so it must be hidden again.
+            suppressOriginal(sbn)
+            emitDiagnostic("DEDUP", "Repost of an already protected message")
             return
         }
 
         // 2. Prepare protected event payload with dynamic decoy rotation or manual disguise
         val notifType = parsed.getNotificationType()
         val isDynamic = preferences.isDynamicDisguiseEnabled &&
-            (matchedRule.disguiseMode == ProtectionRule.MODE_RANDOM_ROTATION ||
-             matchedRule.decoyIdentity.equals("Dynamic", ignoreCase = true) ||
-             preferences.decoyPresetTheme == com.veil.privacy.storage.VeilPrefs.THEME_DYNAMIC ||
-             (matchedRule.decoyIdentity.isBlank() && matchedRule.decoyMessage.isBlank()))
+            NotificationPolicy.usesGeneratedDecoy(matchedRule)
 
         val (finalDecoySender, finalDecoyMessage) = when {
             matchedRule.disguiseMode == ProtectionRule.MODE_SILENT ||
@@ -352,7 +366,9 @@ class VeilNotificationListener : BaseNotificationListenerService() {
             }
             else -> {
                 // Dynamic disguise active: rotate decoy identity & message without repetition
-                val cleanIdentity = matchedRule.decoyIdentity.uppercase().trim()
+                // The untouched "Work / New message" default is not a user choice of profile.
+                val cleanIdentity = if (NotificationPolicy.isDefaultPlaceholder(matchedRule)) ""
+                    else matchedRule.decoyIdentity.uppercase().trim()
                 val preferredProfile = when {
                     cleanIdentity.contains("WORK") -> com.veil.privacy.storage.VeilPrefs.THEME_WORK
                     cleanIdentity.contains("CALENDAR") -> com.veil.privacy.storage.VeilPrefs.THEME_CALENDAR
@@ -390,16 +406,7 @@ class VeilNotificationListener : BaseNotificationListenerService() {
         val eventWithId = protectedEvent.copy(id = insertedId)
 
         // Persist first; suppress only this matched notification, never unchecked grouped siblings.
-        if (preferences.isHideOriginalEnabled) {
-            try {
-                sbn.key?.let { cancelNotification(it) }
-                emitDiagnostic("SUPPRESS", "Requested suppression of the matched notification")
-            } catch (_: SecurityException) {
-                emitDiagnostic("SUPPRESS", "Android restricted notification suppression", false)
-            } catch (e: Exception) {
-                emitDiagnostic("SUPPRESS", "Notification suppression failed (${e.javaClass.simpleName})", false)
-            }
-        }
+        suppressOriginal(sbn)
 
         // 4. Update interception counter
         preferences.incrementInterceptionsCount()

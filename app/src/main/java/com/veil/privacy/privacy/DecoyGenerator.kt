@@ -273,7 +273,9 @@ class DecoyGenerator {
         )
 
         val availableProfiles = ALL_PROFILES.filter { enabledKeys.contains(it.key) }
-        val candidateProfiles = if (availableProfiles.isEmpty()) ALL_PROFILES else availableProfiles
+        val builtIn = if (availableProfiles.isEmpty()) ALL_PROFILES else availableProfiles
+        // The casual profile is the one that draws from the user's edited lists.
+        val candidateProfiles = if (prefs?.hasCustomDecoyLists() == true) builtIn + PROFILE_CASUAL else builtIn
 
         // Avoid repeating the immediately previous profile when multiple exist
         val filtered = if (candidateProfiles.size > 1 && lastProfileKey != null) {
