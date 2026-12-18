@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.veil.privacy.R
+import com.veil.privacy.security.VeilLocalCipher
 import com.veil.privacy.databinding.ActivityVeilGodBinding
 import org.json.JSONArray
 import org.json.JSONObject
@@ -67,14 +68,21 @@ class VeilGodActivity : AppCompatActivity() {
 
     private fun addMessage(sender: String, message: String, fromUser: Boolean) {
         val prefs = getSharedPreferences("veil_god_chat", MODE_PRIVATE)
-        val history = runCatching { JSONArray(prefs.getString(HISTORY_KEY, "[]")) }.getOrElse { JSONArray() }
+        val stored = prefs.getString(HISTORY_KEY, null)
+        val previous = stored?.let { VeilLocalCipher.decrypt(it) ?: it.takeIf { value -> value.trimStart().startsWith("[") } }
+        val history = runCatching { JSONArray(previous ?: "[]") }.getOrElse { JSONArray() }
         history.put(JSONObject().put("sender", sender).put("message", message).put("fromUser", fromUser))
-        prefs.edit().putString(HISTORY_KEY, history.toString()).apply()
+        prefs.edit().putString(HISTORY_KEY, VeilLocalCipher.encrypt(history.toString())).apply()
         renderMessage(sender, message, fromUser)
     }
 
     private fun restoreHistory() {
-        val history = runCatching { JSONArray(getSharedPreferences("veil_god_chat", MODE_PRIVATE).getString(HISTORY_KEY, "[]")) }.getOrElse { JSONArray() }
+        val stored = getSharedPreferences("veil_god_chat", MODE_PRIVATE).getString(HISTORY_KEY, null)
+        val plain = stored?.let { VeilLocalCipher.decrypt(it) ?: it.takeIf { value -> value.trimStart().startsWith("[") } }
+        val history = runCatching { JSONArray(plain ?: "[]") }.getOrElse { JSONArray() }
+        if (plain != null && stored != null && !stored.trimStart().startsWith("[")) {
+            getSharedPreferences("veil_god_chat", MODE_PRIVATE).edit().putString(HISTORY_KEY, VeilLocalCipher.encrypt(history.toString())).apply()
+        }
         for (index in 0 until history.length()) {
             val item = history.optJSONObject(index) ?: continue
             renderMessage(item.optString("sender"), item.optString("message"), item.optBoolean("fromUser"))
