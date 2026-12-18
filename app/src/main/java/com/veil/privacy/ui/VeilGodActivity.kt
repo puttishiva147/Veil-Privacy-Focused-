@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.veil.privacy.R
 import com.veil.privacy.security.VeilLocalCipher
+import com.veil.privacy.storage.VeilPrefs
 import com.veil.privacy.databinding.ActivityVeilGodBinding
 import org.json.JSONArray
 import org.json.JSONObject
@@ -49,10 +50,7 @@ class VeilGodActivity : AppCompatActivity() {
                 addMessage("VEIL God", "Open your protected list. Use the search field to find a contact by name or phone number, or add another number.", false)
                 addAction("Open Protected Numbers") { startActivity(Intent(this, ProtectedContactsActivity::class.java)) }
             }
-            listOf("notification", "privacy protection", "hide notification").any(q::contains) -> {
-                addMessage("VEIL God", "Notification Privacy controls notification protection. Open Settings to review the current controls. I won't claim a mode is active unless VEIL confirms it.", false)
-                addAction("Open Notification Settings") { startActivity(Intent(this, SettingsActivity::class.java)) }
-            }
+            listOf("notification privacy", "notification protection", "hide notification").any(q::contains) -> showNotificationPrivacyControls()
             listOf("secure message", "secure messaging", "encryption", "pair").any(q::contains) -> {
                 addMessage("VEIL God", "Secure Messaging is still being integrated. Encryption alone is not enough: both VEIL users must pair safely before messages can be exchanged. This chat won't pretend pairing is ready.", false)
                 addAction("Review Security Settings") { startActivity(Intent(this, SettingsActivity::class.java)) }
@@ -63,6 +61,22 @@ class VeilGodActivity : AppCompatActivity() {
                 addAction("Open Settings") { startActivity(Intent(this, SettingsActivity::class.java)) }
             }
             else -> addMessage("VEIL God", "I don't have a matching in-app action for that yet. Try asking for Settings, Notification Privacy, Secure Messaging, or Protected Numbers.", false)
+        }
+    }
+
+    private fun showNotificationPrivacyControls() {
+        val prefs = VeilPrefs.getInstance(this)
+        addMessage("VEIL God", "Notification Privacy is currently ${if (prefs.isNotificationPrivacyEnabled) "ON" else "OFF"}. Choose an action below. Android notification access permission remains controlled by Android Settings.", false)
+        addAction("Turn Notification Privacy ON") {
+            prefs.isNotificationPrivacyEnabled = true
+            addMessage("VEIL God", "Notification Privacy is ON. VEIL will process supported notifications when the master protection switch and required Android access are also enabled.", false)
+        }
+        addAction("Turn Notification Privacy OFF") {
+            prefs.isNotificationPrivacyEnabled = false
+            addMessage("VEIL God", "Notification Privacy is OFF. Incoming notifications will pass through without VEIL notification privacy processing.", false)
+        }
+        addAction("Open Android notification access") {
+            com.veil.privacy.util.NotificationUtils.openNotificationListenerSettings(this)
         }
     }
 
