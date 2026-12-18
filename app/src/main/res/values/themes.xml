@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.Veil" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.Veil" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/md_theme_dark_primary</item>
         <item name="colorOnPrimary">@color/md_theme_dark_onPrimary</item>
         <item name="colorPrimaryContainer">@color/md_theme_dark_primaryContainer</item>
@@ -24,8 +24,8 @@
         <item name="colorControlHighlight">#260789F9</item>
         <item name="android:statusBarColor">@color/veil_canvas</item>
         <item name="android:navigationBarColor">@color/veil_canvas</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
         <item name="materialButtonStyle">@style/Widget.Veil.Button.Primary</item>
         <item name="materialButtonOutlinedStyle">@style/Widget.Veil.Button.Secondary</item>
         <item name="borderlessButtonStyle">@style/Widget.Veil.Button.Borderless</item>
@@ -112,7 +112,7 @@
         <item name="buttonBarNeutralButtonStyle">@style/Widget.Veil.Button.Borderless</item>
     </style>
 
-    <style name="Theme.Veil.BottomSheetDialog" parent="Theme.Material3.Light.BottomSheetDialog">
+    <style name="Theme.Veil.BottomSheetDialog" parent="Theme.Material3.Dark.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.Veil.BottomSheet.Modal</item>
         <item name="android:windowIsFloating">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

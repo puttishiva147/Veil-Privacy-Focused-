@@ -95,3 +95,37 @@ html{scroll-behavior:smooth;background:#000}body{margin:0;background:#000;color:
 @media(max-width:850px){.veil-nav{padding:0 5vw}.veil-hero{padding:48px 5vw 24px;grid-template-columns:1fr;min-height:auto}.veil-hero-copy{padding:35px 0 0}.veil-hero h1{font-size:clamp(58px,12vw,90px)}.veil-object-stage{height:420px;min-height:320px;max-width:600px;width:100%;margin:0 auto}.veil-object{width:clamp(190px,35vw,280px)}.veil-hero-bottom{margin-top:12px}.section-shell{padding:90px 7vw}.veil-intro-grid,.veil-feature-section,.veil-privacy-grid{grid-template-columns:1fr;gap:38px}.veil-feature-heading h2{margin-top:25px}.veil-feature-heading>p{margin-top:16px}.veil-install{padding-top:20px;padding-bottom:80px}.veil-install-panel{grid-template-columns:1fr}.veil-install-visual{min-height:300px;grid-row:1}.veil-install-copy{padding:35px}.veil-privacy-grid{margin-top:28px}}
 @media(max-width:600px){.veil-nav{height:66px}.veil-menu-toggle{display:block;font-size:11px}.veil-links{display:none;position:absolute;left:0;right:0;top:65px;background:#090909;border-bottom:1px solid #292929;padding:18px 5vw 22px;align-items:stretch;gap:0;flex-direction:column}.veil-links.is-open{display:flex}.veil-links a{padding:13px 0;border-bottom:1px solid #222}.veil-links .veil-nav-cta{margin-top:12px;text-align:center;padding:14px;background:#fff;color:#000}.veil-hero{padding-top:28px}.veil-hero-copy{padding-top:26px}.veil-hero h1{font-size:clamp(53px,14vw,74px)}.veil-hero-description{font-size:15px;max-width:320px}.veil-object-stage{height:330px;min-height:280px;margin-top:8px}.veil-object{width:190px}.veil-orbit-one{width:95%;height:43%}.veil-orbit-two{width:78%;height:67%}.veil-stage-caption{bottom:6%;font-size:8px}.veil-hero-bottom{font-size:9px}.section-shell{padding:74px 6vw}.veil-intro h2,.veil-feature-heading h2,.veil-privacy h2{font-size:clamp(40px,11vw,58px)}.veil-intro-grid{margin-top:28px;gap:24px}.veil-feature-row{grid-template-columns:24px 1fr 24px;gap:10px;padding:23px 0}.veil-feature-row h3{font-size:16px}.veil-feature-row p{font-size:12px}.veil-feature-symbol{font-size:22px}.veil-install-panel{min-height:0}.veil-install-visual{min-height:260px}.veil-install-copy{padding:30px 24px}.veil-install-copy h2{font-size:47px}.veil-privacy-grid{gap:22px}.veil-final-cta{padding:78px 22px 84px}.veil-final-cta h2{font-size:66px}.veil-footer{padding:22px 6vw 28px;align-items:flex-start;flex-direction:column;gap:15px}.veil-footer>div{gap:15px}.veil-button{min-height:46px;padding:0 14px;gap:15px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.veil-site *, .veil-site *:before,.veil-site *:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}.veil-feature-row{opacity:1;transform:none}}
+
+/* VEIL interface refresh — softer graphite surfaces, calmer contrast, clearer navigation. */
+.veil-site{--veil-bg:#11161d;--veil-panel:#1a222c;--veil-text:#e5ebf2;--veil-muted:#9aa8b7;--veil-line:#303b49;--veil-silver:#c7d3e0;background:var(--veil-bg);color:var(--veil-text)}
+html,body{background:#11161d;color:#e5ebf2}
+.veil-nav{background:rgba(19,25,33,.96);backdrop-filter:blur(18px);border-bottom:1px solid #303b49}
+.veil-brand{letter-spacing:.16em}.veil-brand img{width:34px;height:34px}
+.veil-links{gap:10px;color:#aab6c4}
+.veil-links a:not(.veil-nav-cta){padding:10px 13px;border:1px solid transparent;border-radius:12px;transition:background .2s,border-color .2s,color .2s}
+.veil-links a:not(.veil-nav-cta):hover{background:#202a36;border-color:#354454;color:#f3f7fb}
+.veil-links .veil-nav-cta{color:#eaf3ff;background:#24496e;border:1px solid #3c6894;border-radius:12px;padding:12px 17px}
+.veil-links .veil-nav-cta:hover{background:#2e5c89}
+.veil-menu-toggle{border:1px solid #3b4857;background:#202a35;border-radius:12px;color:#e8eef5;padding:10px 13px}
+.veil-hero:before{background:radial-gradient(ellipse at 78% 46%,#273341 0%,#171f29 30%,#11161d 70%)}
+.veil-hero h1 span{color:#91a4b9}
+.veil-hero-description,.veil-intro-body p,.veil-feature-heading>p,.veil-privacy-grid p{color:#aab6c4}
+.veil-button{border-radius:12px}
+.veil-button-light{background:#315f8d;color:#f4f8fc!important;border-color:#4777a5}
+.veil-button-light:hover{background:#3c6f9f}
+.veil-button-outline{background:#1b242e;border-color:#435365;color:#e2eaf2}
+.veil-button-outline:hover{border-color:#6c8aaa;background:#222e3b}
+.veil-orbit{border-color:#3c4a59}.veil-orbit-two{border-color:#293440}
+.veil-object-face{background:linear-gradient(135deg,#536273 0%,#273341 24%,#18212b 60%,#303c49 100%);border-color:#65778a}
+.veil-object-aperture{border-color:#718297;background:radial-gradient(circle at 40% 35%,#2b3744 0,#111820 65%,#080c11 100%);box-shadow:0 0 0 10px #202b37,0 0 0 11px #526273,0 0 0 20px #17212b,0 0 0 21px #465565,inset 0 0 22px #000}
+.veil-object-aperture span{border-color:#72849a}
+.veil-object-side{background:linear-gradient(90deg,#1b2631,#465565,#111820);border-color:#485a6c}
+.veil-install-panel{background:#1a222c;border-color:#354251}
+.veil-install-visual{background:radial-gradient(ellipse at center,#2a3948,#1b242e 52%,#171e27 78%)}
+.veil-install-mark{background:#121820;border-color:#435365}
+.veil-final-cta{background:radial-gradient(ellipse at center top,#263443 0,#171f28 46%,#11161d 80%)}
+.veil-final-mark{background:#151d26;border-color:#3b4a5b}
+.veil-footer{color:#9aa8b7}
+.veil-site a:focus-visible,.veil-site button:focus-visible{outline-color:#8db9e5}
+@media(max-width:600px){.veil-links{background:#171f28;border-bottom-color:#394757}.veil-links a{border-bottom-color:#303b49}.veil-links .veil-nav-cta{background:#315f8d;color:#f4f8fc}.veil-menu-toggle{display:inline-flex;align-items:center;gap:8px}}
+@media(prefers-reduced-motion:reduce){.veil-site *,.veil-site *:before,.veil-site *:after{animation:none!important}}
