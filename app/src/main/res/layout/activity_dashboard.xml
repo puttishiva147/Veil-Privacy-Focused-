@@ -895,5 +895,8 @@
                             app:iconTint="@color/veil_button_primary_text" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
-
                 <!-- Notification Listener Permission Diagnostic Card -->
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </FrameLayout>
+</LinearLayout>
