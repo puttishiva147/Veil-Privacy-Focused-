@@ -118,9 +118,16 @@ class AppSwitcherActivity : AppCompatActivity() {
             }
             radios[app.packageName] = radio
             val icon = android.widget.ImageView(this).apply {
-                setImageResource(app.icon)
+                // Prefer the installed app's real launcher icon. Keep the bundled
+                // vector as a safe fallback when the target app is not installed.
+                val installedIcon = runCatching {
+                    packageManager.getApplicationIcon(app.packageName)
+                }.getOrNull()
+                if (installedIcon != null) setImageDrawable(installedIcon)
+                else setImageResource(app.icon)
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                 contentDescription = "${app.label} icon"
-                layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(30), dp(30)).apply {
                     marginStart = dp(4)
                     marginEnd = dp(10)
                 }
