@@ -35,7 +35,7 @@ class ProtectionRuleAdapter(
         fun bind(rule: ProtectionRule) {
             val firstChar = rule.contactName.trim().firstOrNull()?.uppercaseChar()
             if (firstChar == 'V' || rule.contactName.trim().equals("VEIL", ignoreCase = true)) {
-                binding.ivRuleIcon.setImageResource(R.drawable.ic_launcher_foreground)
+                binding.ivRuleIcon.setImageResource(R.drawable.veil_official_logo)
                 binding.ivRuleIcon.imageTintList = null
                 binding.ivRuleIcon.setPadding(0, 0, 0, 0)
             } else {

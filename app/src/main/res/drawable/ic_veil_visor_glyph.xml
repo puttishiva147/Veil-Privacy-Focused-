@@ -1,22 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-
-    <!-- Signature VEIL "V" Cyber Visor Shield Glyph -->
-    <path
-        android:fillColor="@color/veil_accent_secure"
-        android:pathData="M3,5 L12,19 L21,5 L16.5,5 L12,13 L7.5,5 Z" />
-
-    <!-- Core Nexus Apex -->
-    <path
-        android:fillColor="@color/veil_accent_secure"
-        android:pathData="M10,12 L12,16 L14,12 L12,10 Z" />
-
-    <!-- Forehead Cipher Node -->
-    <path
-        android:fillColor="@color/veil_accent_secure"
-        android:pathData="M12,2 L14,4 L12,6 L10,4 Z" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="1536" android:viewportHeight="1536">
+    <path android:fillColor="#011D5C" android:pathData="M 344 507 L 315 517 L 298 528 L 284 542 L 272 562 L 266 582 L 266 621 L 272 641 L 380 836 L 455 975 L 539 738 L 555 702 L 572 675 L 593 650 L 612 632 L 641 610 L 609 566 L 591 548 L 560 526 L 531 513 L 503 506 L 489 505 L 360 505 Z"/>
+    <path android:fillColor="#0389F9" android:pathData="M 1243 447 L 1219 426 L 1207 419 L 1193 414 L 1171 410 L 1152 410 L 1125 415 L 993 464 L 680 592 L 633 616 L 605 638 L 574 672 L 552 708 L 542 731 L 528 773 L 521 787 L 520 795 L 490 874 L 458 970 L 455 975 L 452 971 L 523 1101 L 536 1119 L 552 1134 L 581 1151 L 610 1158 L 631 1158 L 643 1156 L 1002 1023 L 1026 1012 L 1041 1003 L 1056 991 L 1078 966 L 1093 939 L 1111 895 L 1260 563 L 1268 530 L 1268 505 L 1259 473 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M 835 770 L 822 773 L 807 785 L 799 799 L 797 817 L 804 836 L 813 846 L 834 855 L 844 855 L 861 849 L 871 841 L 878 830 L 882 808 L 877 792 L 865 778 L 855 772 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M 701 770 L 688 774 L 672 788 L 666 801 L 665 820 L 670 834 L 682 847 L 694 853 L 711 855 L 728 849 L 741 838 L 748 822 L 749 806 L 743 790 L 733 779 L 719 771 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M 967 770 L 953 774 L 936 789 L 930 804 L 930 821 L 936 836 L 946 846 L 963 854 L 976 855 L 991 850 L 1001 843 L 1013 822 L 1014 809 L 1009 792 L 996 777 L 979 770 Z"/>
 </vector>

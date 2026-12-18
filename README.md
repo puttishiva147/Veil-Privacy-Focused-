@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="app/src/main/res/drawable/veil_official_logo.jpg" alt="VEIL Logo" width="180" />
+  <img src="assets/veil-wordmark.svg" alt="VEIL Logo" width="180" />
 </p>
 
 # VEIL — Variable Event Identity Layer
