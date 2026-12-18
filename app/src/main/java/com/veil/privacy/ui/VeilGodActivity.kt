@@ -46,6 +46,10 @@ class VeilGodActivity : AppCompatActivity() {
                 addMessage("VEIL God", "I can take you to VEIL Settings. Android permission pages may still require your confirmation.", false)
                 addAction("Open VEIL Settings") { startActivity(Intent(this, SettingsActivity::class.java)) }
             }
+            listOf("group", "groups", "organize numbers", "multiple numbers").any(q::contains) -> {
+                addMessage("VEIL God", "You can create a protected group, select several protected numbers, and manage its members. Groups organize contacts locally; they do not create a shared WhatsApp or cross-device chat.", false)
+                addAction("Open Protected Groups") { startActivity(Intent(this, ProtectedGroupsActivity::class.java)) }
+            }
             listOf("protected number", "protected contact", "search number", "contact list", "phone number").any(q::contains) -> {
                 addMessage("VEIL God", "Open your protected list. Use the search field to find a contact by name or phone number, or add another number.", false)
                 addAction("Open Protected Numbers") { startActivity(Intent(this, ProtectedContactsActivity::class.java)) }
