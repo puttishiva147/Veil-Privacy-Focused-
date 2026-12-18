@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.Veil" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.Veil" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/md_theme_dark_primary</item>
         <item name="colorOnPrimary">@color/md_theme_dark_onPrimary</item>
         <item name="colorPrimaryContainer">@color/md_theme_dark_primaryContainer</item>
@@ -21,11 +21,11 @@
         <item name="colorOnSurfaceVariant">@color/veil_text_medium</item>
         <item name="colorOutline">@color/veil_hairline</item>
         <item name="colorOutlineVariant">@color/veil_hairline_bright</item>
-        <item name="colorControlHighlight">#33FFFFFF</item>
+        <item name="colorControlHighlight">#260789F9</item>
         <item name="android:statusBarColor">@color/veil_canvas</item>
         <item name="android:navigationBarColor">@color/veil_canvas</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
         <item name="materialButtonStyle">@style/Widget.Veil.Button.Primary</item>
         <item name="materialButtonOutlinedStyle">@style/Widget.Veil.Button.Secondary</item>
         <item name="borderlessButtonStyle">@style/Widget.Veil.Button.Borderless</item>
@@ -38,20 +38,20 @@
 
     <style name="Widget.Veil.Card" parent="Widget.Material3.CardView.Filled">
         <item name="cardBackgroundColor">@color/veil_surface_card</item>
-        <item name="cardCornerRadius">14dp</item>
+        <item name="cardCornerRadius">16dp</item>
         <item name="cardElevation">0dp</item>
         <item name="strokeColor">@color/veil_hairline</item>
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">1dp</item>
     </style>
 
     <style name="Widget.Veil.Button.Primary" parent="Widget.Material3.Button">
         <item name="backgroundTint">@color/veil_button_primary_bg</item>
         <item name="android:textColor">@color/veil_button_primary_text</item>
         <item name="iconTint">@color/veil_button_primary_text</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">14dp</item>
         <item name="strokeWidth">0dp</item>
         <item name="android:minHeight">48dp</item>
-        <item name="android:textStyle">normal</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0</item>
         <item name="elevation">0dp</item>
         <item name="android:insetTop">0dp</item>
@@ -63,10 +63,10 @@
         <item name="backgroundTint">@color/veil_button_secondary_bg</item>
         <item name="android:textColor">@color/veil_button_secondary_text</item>
         <item name="iconTint">@color/veil_button_secondary_text</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">14dp</item>
         <item name="strokeColor">@color/veil_button_secondary_border</item>
-        <item name="strokeWidth">0dp</item>
-        <item name="android:textStyle">normal</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0</item>
         <item name="elevation">0dp</item>
         <item name="android:insetTop">0dp</item>
@@ -75,10 +75,10 @@
     </style>
 
     <style name="Widget.Veil.Button.Borderless" parent="Widget.Material3.Button.TextButton">
-        <item name="android:textColor">@color/veil_text_high</item>
-        <item name="iconTint">@color/veil_text_high</item>
-        <item name="android:textStyle">normal</item>
-        <item name="cornerRadius">8dp</item>
+        <item name="android:textColor">@color/veil_accent_secure</item>
+        <item name="iconTint">@color/veil_accent_secure</item>
+        <item name="android:textStyle">bold</item>
+        <item name="cornerRadius">10dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
     </style>
@@ -87,17 +87,17 @@
         <item name="backgroundTint">@color/veil_accent_danger_dim</item>
         <item name="android:textColor">@color/veil_accent_danger</item>
         <item name="iconTint">@color/veil_accent_danger</item>
-        <item name="cornerRadius">12dp</item>
+        <item name="cornerRadius">14dp</item>
         <item name="strokeColor">@color/veil_accent_danger_border</item>
-        <item name="strokeWidth">0dp</item>
+        <item name="strokeWidth">1dp</item>
         <item name="elevation">0dp</item>
     </style>
 
     <style name="Widget.Veil.Chip" parent="Widget.Material3.Chip.Assist">
-        <item name="chipBackgroundColor">@color/veil_surface_card</item>
+        <item name="chipBackgroundColor">@color/veil_surface_elevated</item>
         <item name="chipStrokeColor">@color/veil_hairline</item>
-        <item name="chipStrokeWidth">0dp</item>
-        <item name="chipCornerRadius">10dp</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipCornerRadius">12dp</item>
         <item name="android:textColor">@color/veil_text_high</item>
     </style>
 
@@ -112,7 +112,7 @@
         <item name="buttonBarNeutralButtonStyle">@style/Widget.Veil.Button.Borderless</item>
     </style>
 
-    <style name="Theme.Veil.BottomSheetDialog" parent="Theme.Material3.Dark.BottomSheetDialog">
+    <style name="Theme.Veil.BottomSheetDialog" parent="Theme.Material3.Light.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.Veil.BottomSheet.Modal</item>
         <item name="android:windowIsFloating">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
