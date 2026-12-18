@@ -17,6 +17,8 @@ class VeilPrefs(context: Context) {
         private const val PREFS_NAME = "veil_privacy_prefs"
 
         private const val KEY_VEIL_ENABLED = "key_veil_enabled"
+        private const val KEY_NOTIFICATION_PRIVACY_ENABLED = "key_notification_privacy_enabled"
+        private const val KEY_SECURE_MESSAGING_ENABLED = "key_secure_messaging_enabled"
         private const val KEY_HIDE_ORIGINAL = "key_hide_original"
         private const val KEY_PROTECTED_CALLS = "key_protected_calls"
         private const val KEY_PROTECT_ALL_SENDERS = "key_protect_all_senders"
@@ -326,6 +328,15 @@ class VeilPrefs(context: Context) {
             }
         }
     }
+
+    /** Independent VEIL modes; legacy master switch remains for backward compatibility. */
+    var isNotificationPrivacyEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFICATION_PRIVACY_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIFICATION_PRIVACY_ENABLED, value).apply()
+
+    var isSecureMessagingEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SECURE_MESSAGING_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_SECURE_MESSAGING_ENABLED, value).apply()
 
     var isVeilEnabled: Boolean
         get() = prefs.getBoolean(KEY_VEIL_ENABLED, true)
