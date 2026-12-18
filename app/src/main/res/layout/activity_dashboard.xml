@@ -15,13 +15,13 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="18dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="14dp">
+        android:paddingTop="7dp"
+        android:paddingBottom="9dp">
 
         <ImageView
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:contentDescription="VEIL Logo"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:contentDescription="VEIL official brand mark"
             android:src="@drawable/veil_official_logo"
         android:background="@drawable/bg_logo_clip_small"
         android:clipToOutline="true"
@@ -30,19 +30,19 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_marginEnd="6dp"
+            android:layout_marginStart="13dp"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/orbitron"
-                android:letterSpacing="0.20"
+                android:fontFamily="sans-serif-black"
+                android:letterSpacing="0.14"
                 android:text="VEIL"
                 android:textColor="@color/veil_brand_silver"
-                android:textSize="22sp"
+                android:textSize="27sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -50,11 +50,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:letterSpacing="0.03"
+                android:letterSpacing="0.08"
                 android:singleLine="true"
-                android:text="Variable Event Identity Layer"
+                android:text="VARIABLE EVENT IDENTITY LAYER"
                 android:textColor="@color/veil_text_medium"
-                android:textSize="10.5sp" />
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <FrameLayout
@@ -1164,18 +1165,18 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/bg_floating_navigation"
             android:elevation="8dp"
             android:gravity="center"
             android:orientation="horizontal"
-            android:padding="6dp">
+            android:padding="5dp">
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/tabChats"
                 style="@style/Widget.Veil.Button.Primary"
                 android:layout_width="0dp"
-                android:layout_height="56dp"
+                android:layout_height="62dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetLeft="0dp"
@@ -1183,7 +1184,7 @@
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:paddingHorizontal="2dp"
-                android:text="Protected Chats"
+                android:text="Chats"
                 android:textSize="10sp"
                 app:icon="@drawable/ic_nav_chat"
                 app:iconGravity="top"
@@ -1195,7 +1196,7 @@
                 android:id="@+id/tabNotifications"
                 style="@style/Widget.Veil.Button.Secondary"
                 android:layout_width="0dp"
-                android:layout_height="56dp"
+                android:layout_height="62dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetLeft="0dp"
@@ -1203,7 +1204,7 @@
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:paddingHorizontal="2dp"
-                android:text="App Switcher"
+                android:text="Apps"
                 android:textSize="10sp"
                 app:icon="@drawable/ic_sliders_advanced"
                 app:iconGravity="top"
@@ -1215,7 +1216,7 @@
                 android:id="@+id/tabContacts"
                 style="@style/Widget.Veil.Button.Secondary"
                 android:layout_width="0dp"
-                android:layout_height="56dp"
+                android:layout_height="62dp"
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetLeft="0dp"
@@ -1223,7 +1224,7 @@
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:paddingHorizontal="2dp"
-                android:text="Rules &amp; Contact"
+                android:text="Rules"
                 android:textSize="10sp"
                 app:icon="@drawable/ic_nav_person"
                 app:iconGravity="top"
