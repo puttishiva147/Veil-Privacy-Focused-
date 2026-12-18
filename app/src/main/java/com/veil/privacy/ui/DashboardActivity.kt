@@ -220,11 +220,12 @@ class DashboardActivity : AppCompatActivity() {
         binding.tabContacts.setOnClickListener { switchTab(TAB_CONTACTS) }
         binding.btnNotificationBell.setOnClickListener { switchTab(TAB_NOTIFICATIONS) }
         updateSelectedAppUI()
+        binding.btnVeilGodMain.setOnClickListener { startActivity(Intent(this, VeilGodActivity::class.java)) }
         binding.btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         listOf(binding.tabChats, binding.tabNotifications, binding.tabContacts,
-            binding.btnNotificationBell, binding.btnSettings).forEach(::addInteractionFeedback)
+            binding.btnNotificationBell, binding.btnSettings, binding.btnVeilGodMain).forEach(::addInteractionFeedback)
         if (VeilPrefs.isSessionUnlocked) {
             switchTab(TAB_CHATS)
         } else {

@@ -61,6 +61,16 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.VeilGodActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.ProtectedGroupsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.ProtectedContactsActivity"
             android:exported="false" />
 
