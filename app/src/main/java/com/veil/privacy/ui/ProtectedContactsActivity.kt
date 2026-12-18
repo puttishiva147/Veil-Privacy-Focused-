@@ -106,6 +106,7 @@ class ProtectedContactsActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         binding.btnBack.setOnClickListener { finish() }
+        binding.btnGroups.setOnClickListener { startActivity(Intent(this, ProtectedGroupsActivity::class.java)) }
         binding.btnVeilGod.setOnClickListener { startActivity(Intent(this, VeilGodActivity::class.java)) }
         binding.etSearchProtected.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
