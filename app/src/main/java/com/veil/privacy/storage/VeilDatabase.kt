@@ -8,15 +8,19 @@ import com.veil.privacy.model.ProtectedContact
 import com.veil.privacy.model.ProtectedEvent
 import com.veil.privacy.model.ProtectionRule
 import com.veil.privacy.model.SelectedContact
+import com.veil.privacy.model.ProtectedContactGroup
+import com.veil.privacy.model.ProtectedContactGroupMember
 
 @Database(
     entities = [
         ProtectionRule::class,
         SelectedContact::class,
         ProtectedContact::class,
-        ProtectedEvent::class
+        ProtectedEvent::class,
+        ProtectedContactGroup::class,
+        ProtectedContactGroupMember::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class VeilDatabase : RoomDatabase() {
@@ -25,6 +29,7 @@ abstract class VeilDatabase : RoomDatabase() {
     abstract fun selectedContactDao(): SelectedContactDao
     abstract fun protectedContactDao(): ProtectedContactDao
     abstract fun protectedEventDao(): ProtectedEventDao
+    abstract fun protectedContactGroupDao(): ProtectedContactGroupDao
 
     companion object {
         @Volatile
@@ -50,6 +55,14 @@ abstract class VeilDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS protected_contact_groups (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS protected_contact_group_members (groupId INTEGER NOT NULL, contactId INTEGER NOT NULL, PRIMARY KEY(groupId, contactId), FOREIGN KEY(groupId) REFERENCES protected_contact_groups(id) ON UPDATE NO ACTION ON DELETE CASCADE, FOREIGN KEY(contactId) REFERENCES protected_contacts(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_protected_contact_group_members_contactId ON protected_contact_group_members(contactId)")
+            }
+        }
+
         fun getInstance(context: Context): VeilDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -57,7 +70,7 @@ abstract class VeilDatabase : RoomDatabase() {
                     VeilDatabase::class.java,
                     "veil_privacy_database.db"
                 )
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance
