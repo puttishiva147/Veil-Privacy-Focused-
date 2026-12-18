@@ -8,6 +8,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.Toast
+import android.text.Editable
+import android.text.TextWatcher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -32,6 +34,7 @@ class ProtectedContactsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityProtectedContactsBinding
     private lateinit var db: VeilDatabase
     private lateinit var adapter: ProtectedContactAdapter
+    private var allContacts: List<ProtectedContact> = emptyList()
 
     private val pickContactLauncher = registerForActivityResult(
         ActivityResultContracts.PickContact()
@@ -103,6 +106,23 @@ class ProtectedContactsActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         binding.btnBack.setOnClickListener { finish() }
+        binding.btnVeilGod.setOnClickListener { startActivity(Intent(this, VeilGodActivity::class.java)) }
+        binding.etSearchProtected.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString()?.trim()?.lowercase().orEmpty()
+                val filtered = if (query.isBlank()) allContacts else allContacts.filter {
+                    it.displayName.lowercase().contains(query) ||
+                        it.selectedPhoneNumber.lowercase().contains(query) ||
+                        ProtectedContact.extractDigits(it.selectedPhoneNumber).contains(ProtectedContact.extractDigits(query))
+                }
+                adapter.submitList(filtered)
+                binding.tvContactsCountSubtitle.text = if (query.isBlank()) "${allContacts.size} contacts protected" else "${filtered.size} matching contacts"
+                binding.rvProtectedContacts.visibility = if (filtered.isEmpty()) View.GONE else View.VISIBLE
+                binding.layoutEmptyContacts.visibility = if (filtered.isEmpty() && allContacts.isEmpty()) View.VISIBLE else View.GONE
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
 
         binding.btnAddContactTop.setOnClickListener {
             launchContactPickerFlow()
@@ -344,10 +364,15 @@ class ProtectedContactsActivity : AppCompatActivity() {
     private fun observeContacts() {
         lifecycleScope.launch {
             db.protectedContactDao().getAllFlow().collectLatest { contacts ->
-                adapter.submitList(contacts)
+                allContacts = contacts
+                val query = binding.etSearchProtected.text?.toString()?.trim()?.lowercase().orEmpty()
+                val visibleContacts = if (query.isBlank()) contacts else contacts.filter {
+                    it.displayName.lowercase().contains(query) || it.selectedPhoneNumber.lowercase().contains(query) ||
+                        ProtectedContact.extractDigits(it.selectedPhoneNumber).contains(ProtectedContact.extractDigits(query))
+                }
+                adapter.submitList(visibleContacts)
                 val count = contacts.size
-
-                binding.tvContactsCountSubtitle.text = "$count contact${if (count == 1) "" else "s"} protected"
+                binding.tvContactsCountSubtitle.text = if (query.isBlank()) "$count contact${if (count == 1) "" else "s"} protected" else "${visibleContacts.size} matching contacts"
 
                 if (contacts.isEmpty()) {
                     binding.rvProtectedContacts.visibility = View.GONE
