@@ -9,6 +9,8 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.veil.privacy.R
 import com.veil.privacy.databinding.ActivityVeilGodBinding
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Local VEIL help and navigation conversation.
@@ -16,6 +18,7 @@ import com.veil.privacy.databinding.ActivityVeilGodBinding
  * pretend to be a cloud AI or change Android-protected settings without user approval.
  */
 class VeilGodActivity : AppCompatActivity() {
+    companion object { private const val HISTORY_KEY = "veil_god_conversation_history" }
     private lateinit var binding: ActivityVeilGodBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,7 +29,8 @@ class VeilGodActivity : AppCompatActivity() {
         binding.btnBack.setOnClickListener { finish() }
         binding.btnSend.setOnClickListener { sendMessage() }
         binding.etMessage.setOnEditorActionListener { _, _, _ -> sendMessage(); true }
-        addMessage("VEIL God", "Hi. Ask me where a setting is, search protected contacts, or say what you want to manage. Try “open settings” or “protected numbers”.", false)
+        restoreHistory()
+        if (binding.layoutConversation.childCount == 0) addMessage("VEIL God", "Hi. Ask me where a setting is, search protected contacts, or say what you want to manage. Try “open settings” or “protected numbers”.", false)
     }
 
     private fun sendMessage() {
@@ -62,6 +66,22 @@ class VeilGodActivity : AppCompatActivity() {
     }
 
     private fun addMessage(sender: String, message: String, fromUser: Boolean) {
+        val prefs = getSharedPreferences("veil_god_chat", MODE_PRIVATE)
+        val history = runCatching { JSONArray(prefs.getString(HISTORY_KEY, "[]")) }.getOrElse { JSONArray() }
+        history.put(JSONObject().put("sender", sender).put("message", message).put("fromUser", fromUser))
+        prefs.edit().putString(HISTORY_KEY, history.toString()).apply()
+        renderMessage(sender, message, fromUser)
+    }
+
+    private fun restoreHistory() {
+        val history = runCatching { JSONArray(getSharedPreferences("veil_god_chat", MODE_PRIVATE).getString(HISTORY_KEY, "[]")) }.getOrElse { JSONArray() }
+        for (index in 0 until history.length()) {
+            val item = history.optJSONObject(index) ?: continue
+            renderMessage(item.optString("sender"), item.optString("message"), item.optBoolean("fromUser"))
+        }
+    }
+
+    private fun renderMessage(sender: String, message: String, fromUser: Boolean) {
         val card = TextView(this).apply {
             text = "$sender\n$message"
             textSize = 14f
