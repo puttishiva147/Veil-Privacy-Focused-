@@ -59,10 +59,12 @@ class SettingsActivity : AppCompatActivity() {
         super.onResume()
         updateStatus()
         updateDecoyCounts()
+        binding.switchNotificationPrivacy.isChecked = prefs.isNotificationPrivacyEnabled
     }
 
     private fun setupUI() {
         binding.switchVeilEnabled.isChecked = prefs.isVeilEnabled
+        binding.switchNotificationPrivacy.isChecked = prefs.isNotificationPrivacyEnabled
         binding.switchHideOriginal.isChecked = prefs.isHideOriginalEnabled
         binding.switchProtectedCalls.isChecked = prefs.isProtectedCallsEnabled
 
@@ -102,6 +104,11 @@ class SettingsActivity : AppCompatActivity() {
         binding.switchVeilEnabled.setOnCheckedChangeListener { _, isChecked ->
             prefs.isVeilEnabled = isChecked
             com.veil.privacy.service.VeilProtectionService.refresh(this)
+        }
+
+        binding.switchNotificationPrivacy.setOnCheckedChangeListener { _, isChecked ->
+            prefs.isNotificationPrivacyEnabled = isChecked
+            Toast.makeText(this, if (isChecked) "Notification privacy enabled" else "Notification privacy paused", Toast.LENGTH_SHORT).show()
         }
 
         // Hide original
