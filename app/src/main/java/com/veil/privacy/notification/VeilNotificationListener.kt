@@ -115,7 +115,13 @@ class VeilNotificationListener : BaseNotificationListenerService() {
             return
         }
 
-        // 3. Master toggle check
+        // Notification Privacy is independent from future Secure Messaging controls.
+        if (!preferences.isNotificationPrivacyEnabled) {
+            emitDiagnostic("FILTER", "Notification Privacy is turned off. Passing notification through.")
+            return
+        }
+
+        // 3. Legacy master toggle remains a global pause switch.
         if (!preferences.isVeilEnabled) {
             emitDiagnostic("FILTER", "VEIL is currently paused. Passing notification through.")
             return
