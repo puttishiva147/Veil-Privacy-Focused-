@@ -56,6 +56,16 @@
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGroups"
+                style="@style/Widget.Veil.Button.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="5dp"
+                android:paddingHorizontal="8dp"
+                android:text="Groups"
+                android:textSize="11sp" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnVeilGod"
                 style="@style/Widget.Veil.Button.Secondary"
                 android:layout_width="wrap_content"
