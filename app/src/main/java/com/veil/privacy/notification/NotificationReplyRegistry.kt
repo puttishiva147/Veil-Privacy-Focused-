@@ -54,16 +54,21 @@ object NotificationReplyRegistry {
         if (notification == null) return null
         val actions = notification.actions ?: return null
 
-        for (action in actions) {
-            val remoteInputs = action.remoteInputs ?: continue
-            for (remoteInput in remoteInputs) {
-                // Free-form reply text input
-                if (!remoteInput.resultKey.isNullOrBlank()) {
-                    return Pair(action, remoteInput)
-                }
+        // Prefer the app's explicit Reply action. Do not accidentally capture an
+        // unrelated RemoteInput (for example, a quick reaction or a data-only input).
+        val candidates = actions
+            .filter { it.actionIntent != null && !it.actionIntent.isCanceled }
+            .flatMap { action ->
+                (action.remoteInputs ?: emptyArray()).map { remoteInput -> action to remoteInput }
             }
-        }
-        return null
+            .filter { (_, remoteInput) ->
+                remoteInput.resultKey.isNotBlank() && remoteInput.allowFreeFormInput
+            }
+
+        return candidates.firstOrNull { (action, _) ->
+            action.semanticAction == Notification.Action.SEMANTIC_ACTION_REPLY ||
+                action.title?.toString()?.contains("reply", ignoreCase = true) == true
+        } ?: candidates.firstOrNull()
     }
 
     /**
@@ -177,23 +182,39 @@ object NotificationReplyRegistry {
      * @return true if the reply was successfully handed over to the Android OS for delivery, false if token is expired/missing.
      */
     fun sendReply(context: Context, contactName: String, replyText: String): Boolean {
-        val action = getLiveReplyAction(contactName) ?: run {
-
-            return false
-        }
+        val text = replyText.trim()
+        if (text.isBlank()) return false
+        val action = getLiveReplyAction(contactName) ?: return false
+        if (action.actionIntent.isCanceled || !action.remoteInput.allowFreeFormInput ||
+            action.resultKey.isBlank()
+        ) return false
 
         return try {
-            val intent = Intent()
-            val bundle = Bundle()
-            bundle.putCharSequence(action.resultKey, replyText.trim())
-            RemoteInput.addResultsToIntent(arrayOf(action.remoteInput), intent, bundle)
+            val fillInIntent = Intent()
+            val results = Bundle().apply {
+                putCharSequence(action.resultKey, text)
+            }
+            RemoteInput.addResultsToIntent(
+                arrayOf(action.remoteInput),
+                fillInIntent,
+                results
+            )
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                RemoteInput.setResultsSource(
+                    fillInIntent,
+                    RemoteInput.SOURCE_FREE_FORM_INPUT
+                )
+            }
 
-            // Send intent via PendingIntent
-            action.actionIntent.send(context, 0, intent)
-
+            // This is the same source-app RemoteInput PendingIntent captured from
+            // its notification. VEIL does not send through a separate messaging API.
+            action.actionIntent.send(context, 0, fillInIntent)
             true
-        } catch (e: Exception) {
-
+        } catch (_: PendingIntent.CanceledException) {
+            liveActionsByContact.remove(normalize(contactName), action)
+            keyToContactMap.remove(action.notificationKey)
+            false
+        } catch (_: Exception) {
             false
         }
     }
