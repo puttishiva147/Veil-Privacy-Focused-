@@ -6,6 +6,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.EditText
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -18,6 +21,7 @@ import com.veil.privacy.model.ProtectedContact
 import com.veil.privacy.model.ProtectedEvent
 import com.veil.privacy.notification.NotificationReplyRegistry
 import com.veil.privacy.storage.VeilDatabase
+import com.veil.privacy.privacy.VeilMessageCrypto
 import com.veil.privacy.storage.VeilPrefs
 import com.veil.privacy.ui.adapter.ProtectedChatAdapter
 import com.veil.privacy.util.InsetsUtils
@@ -496,46 +500,73 @@ class ProtectedChatConversationActivity : AppCompatActivity() {
 
     private fun handleSendReply(replyText: String) {
         val action = NotificationReplyRegistry.getLiveReplyAction(contactName)
-        val isLive = action != null
-        val targetApp = if (action != null) com.veil.privacy.model.SupportedApp.getAppDisplayName(action.sourcePackage) else "Messaging app"
-
-        if (!isLive) {
-            VeilDialogs.showConfirmationDialog(
-                context = this,
-                title = "Active Notification Required",
-                message = "Android's RemoteInput notification reply mechanism requires an active notification from $targetApp in your notification tray.\n\nBecause no live notification token is currently pending, would you like to open the app directly to send your message?",
-                confirmText = "Open App",
-                onConfirm = { openWhatsAppChatDirectly(replyText) }
-            )
+        if (action == null) {
+            Toast.makeText(this, "Encrypted delivery needs an active source-app notification. Open the messaging app, keep its notification active, then retry.", Toast.LENGTH_LONG).show()
             return
         }
-
-        // Dispatch via Notification RemoteInput
-        val dispatched = NotificationReplyRegistry.sendReply(this, contactName, replyText)
-
-        if (dispatched) {
-            binding.etReplyInput.text?.clear()
-
-            // Record outgoing message in conversation thread
-            lifecycleScope.launch(Dispatchers.IO) {
-                val outgoingEvent = ProtectedEvent(
-                    sourcePackage = action?.sourcePackage
-                        ?: com.veil.privacy.model.SupportedApp.PKG_WHATSAPP,
-                    realSender = "You",
-                    realMessage = replyText,
-                    isOutgoing = true,
-                    replyStatus = "DISPATCHED_NOT_CONFIRMED",
-                    conversationId = conversationId,
-                    timestamp = System.currentTimeMillis()
-                )
-                database.protectedEventDao().insert(outgoingEvent)
-            }
-
-            Toast.makeText(this, "Reply action handed to $targetApp. Delivery/read status is not available to VEIL.", Toast.LENGTH_LONG).show()
-        } else {
-            Toast.makeText(this, "Failed to send: notification action token expired", Toast.LENGTH_LONG).show()
-            updateReplyTokenStatus()
+        if (!VeilMessageCrypto.hasKey(this, contactName)) {
+            showPairingDialog(replyText)
+            return
         }
+        dispatchEncryptedReply(replyText, action)
+    }
+
+    private fun showPairingDialog(pendingPlaintext: String) {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Pair VEIL Protected Chat")
+            .setMessage("Generate a pairing key on one device and securely share it with the other VEIL user. On the other device choose Import pairing key. Both devices must use the same contact name in VEIL.")
+            .setPositiveButton("Generate & Copy") { _, _ ->
+                try {
+                    val key = VeilMessageCrypto.generatePairingKey(this, contactName)
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("VEIL pairing key", key))
+                    Toast.makeText(this, "Pairing key copied. Share it privately, import it on the other device, then send again.", Toast.LENGTH_LONG).show()
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Could not create pairing key on this device.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNeutralButton("Import Key") { _, _ ->
+                val input = EditText(this).apply { hint = "Paste 32-byte Base64 pairing key" }
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Import pairing key")
+                    .setView(input)
+                    .setPositiveButton("Import") { _, _ ->
+                        val ok = VeilMessageCrypto.importPairingKey(this, contactName, input.text.toString())
+                        Toast.makeText(this, if (ok) "Pairing key imported. Send your message again." else "Invalid pairing key. Check the copied key and try again.", Toast.LENGTH_LONG).show()
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun dispatchEncryptedReply(plaintext: String, action: NotificationReplyRegistry.LiveReplyAction) {
+        val payload = try {
+            VeilMessageCrypto.encrypt(this, contactName, plaintext)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Encryption failed. Message was not sent.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val dispatched = NotificationReplyRegistry.sendReply(this, contactName, payload)
+        if (!dispatched) {
+            Toast.makeText(this, "Encrypted message was not dispatched. Keep the source notification active and retry.", Toast.LENGTH_LONG).show()
+            updateReplyTokenStatus()
+            return
+        }
+        binding.etReplyInput.text?.clear()
+        lifecycleScope.launch(Dispatchers.IO) {
+            database.protectedEventDao().insert(ProtectedEvent(
+                sourcePackage = action.sourcePackage,
+                realSender = "You",
+                realMessage = plaintext,
+                isOutgoing = true,
+                replyStatus = "ENCRYPTED_DISPATCHED_NOT_CONFIRMED",
+                conversationId = conversationId,
+                timestamp = System.currentTimeMillis()
+            ))
+        }
+        Toast.makeText(this, "Encrypted payload handed to the source app. Recipient must have the matching VEIL key; delivery is not confirmed.", Toast.LENGTH_LONG).show()
     }
 
     private fun openWhatsAppChatDirectly(prefilledText: String = "") {
