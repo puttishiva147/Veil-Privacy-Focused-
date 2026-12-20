@@ -57,7 +57,7 @@ object NotificationReplyRegistry {
         // Prefer the app's explicit Reply action. Do not accidentally capture an
         // unrelated RemoteInput (for example, a quick reaction or a data-only input).
         val candidates = actions
-            .filter { it.actionIntent != null && !it.actionIntent.isCanceled }
+            .filter { it.actionIntent != null }
             .flatMap { action ->
                 (action.remoteInputs ?: emptyArray()).map { remoteInput -> action to remoteInput }
             }
@@ -185,9 +185,7 @@ object NotificationReplyRegistry {
         val text = replyText.trim()
         if (text.isBlank()) return false
         val action = getLiveReplyAction(contactName) ?: return false
-        if (action.actionIntent.isCanceled || !action.remoteInput.allowFreeFormInput ||
-            action.resultKey.isBlank()
-        ) return false
+        if (!action.remoteInput.allowFreeFormInput || action.resultKey.isBlank()) return false
 
         return try {
             val fillInIntent = Intent()
