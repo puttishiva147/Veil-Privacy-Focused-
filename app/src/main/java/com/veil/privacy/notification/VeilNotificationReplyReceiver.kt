@@ -10,6 +10,7 @@ import androidx.core.app.RemoteInput
 import com.veil.privacy.R
 import com.veil.privacy.model.ProtectedEvent
 import com.veil.privacy.storage.VeilDatabase
+import com.veil.privacy.privacy.VeilMessageCrypto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -45,8 +46,12 @@ class VeilNotificationReplyReceiver : BroadcastReceiver() {
         // Capture the source package before dispatch so outgoing history preserves the
         // actual app (not ProtectedEvent's WhatsApp default) for future source-app routing.
         val liveAction = NotificationReplyRegistry.getLiveReplyAction(contactName)
-        val dispatched = NotificationReplyRegistry.sendReply(context, contactName, replyText)
-        Log.d(TAG, "Inline reply dispatch attempted; acceptedByPendingIntent=$dispatched (delivery is not confirmed)")
+        val encryptedPayload = if (VeilMessageCrypto.hasKey(context, contactName)) {
+            try { VeilMessageCrypto.encrypt(context, contactName, replyText) } catch (_: Exception) { null }
+        } else null
+        val dispatched = encryptedPayload != null &&
+            NotificationReplyRegistry.sendReply(context, contactName, encryptedPayload)
+        Log.d(TAG, "Encrypted inline reply dispatch attempted; acceptedByPendingIntent=$dispatched (delivery is not confirmed)")
 
         // 2. Persist outgoing message in VEIL's app-private Room database (not application-layer encrypted)
         val db = VeilDatabase.getInstance(context)
@@ -57,7 +62,7 @@ class VeilNotificationReplyReceiver : BroadcastReceiver() {
                 realSender = "You",
                 realMessage = replyText,
                 isOutgoing = true,
-                replyStatus = if (dispatched) "DISPATCHED_NOT_CONFIRMED" else "FAILED_DISPATCH",
+                replyStatus = if (dispatched) "ENCRYPTED_DISPATCHED_NOT_CONFIRMED" else "FAILED_DISPATCH",
                 conversationId = conversationId,
                 timestamp = System.currentTimeMillis()
             )
@@ -67,7 +72,7 @@ class VeilNotificationReplyReceiver : BroadcastReceiver() {
         // 3. Update the notification in-place to give immediate feedback to user
         if (notificationId != 0) {
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-            val statusText = if (dispatched) "Reply handed to Android; delivery not confirmed" else "Reply could not be dispatched; reopen VEIL to retry"
+            val statusText = if (dispatched) "Encrypted reply handed to Android; delivery not confirmed" else "Encrypted reply not sent. Pair this contact and keep its source notification active."
 
             val updatedNotification = NotificationCompat.Builder(context, VeilNotificationManager.CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_veil_notification)
