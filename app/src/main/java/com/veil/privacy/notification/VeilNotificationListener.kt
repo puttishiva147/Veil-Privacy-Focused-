@@ -6,6 +6,7 @@ import com.veil.privacy.model.ProtectedEvent
 import com.veil.privacy.model.ProtectionRule
 import com.veil.privacy.model.SelectedContact
 import com.veil.privacy.privacy.RuleMatchingEngine
+import com.veil.privacy.privacy.VeilMessageCrypto
 import com.veil.privacy.storage.VeilInbox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -353,11 +354,21 @@ class VeilNotificationListener : BaseNotificationListenerService() {
             }
         }
 
+        val decryptedIncoming = if (VeilMessageCrypto.isEncryptedPayload(parsed.message)) {
+            VeilMessageCrypto.decrypt(this, matchedRule.contactName, parsed.message)
+        } else parsed.message
+        val displayMessage = decryptedIncoming ?: "🔒 Encrypted VEIL message — matching pairing key required or payload authentication failed."
+        if (VeilMessageCrypto.isEncryptedPayload(parsed.message) && decryptedIncoming == null) {
+            emitDiagnostic("CRYPTO", "Encrypted payload could not be authenticated/decrypted for this contact", false)
+        } else if (VeilMessageCrypto.isEncryptedPayload(parsed.message)) {
+            emitDiagnostic("CRYPTO", "Incoming VEIL payload authenticated and decrypted")
+        }
+
         val protectedEvent = ProtectedEvent(
             timestamp = parsed.timestamp,
             sourcePackage = parsed.packageName,
             realSender = parsed.sender,
-            realMessage = parsed.message,
+            realMessage = displayMessage,
             decoySender = finalDecoySender,
             decoyMessage = finalDecoyMessage,
             isCall = parsed.isCall,
