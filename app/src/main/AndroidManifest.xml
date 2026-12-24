@@ -44,6 +44,18 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.VeilMessagingActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Internal Activities (Not Exported for Security) -->
         <activity
             android:name=".ui.DashboardActivity"
