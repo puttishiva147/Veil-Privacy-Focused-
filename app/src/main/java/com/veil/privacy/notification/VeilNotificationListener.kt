@@ -296,19 +296,36 @@ class VeilNotificationListener : BaseNotificationListenerService() {
             )
         }
 
-        // Stable event identification and deduplication: prevent duplicate notification events
+        // Authenticate and decrypt before duplicate detection: history stores plaintext.
+        val incoming = if (VeilMessageCrypto.isEncryptedPayload(parsed.message)) {
+            VeilMessageCrypto.receive(this, matchedRule.contactName, parsed.message)
+        } else null
+        if (incoming is VeilMessageCrypto.Incoming.Replay) {
+            // Already processed. Keep the re-posted original hidden.
+            suppressOriginal(sbn)
+            emitDiagnostic("CRYPTO", "Ignored replayed VEIL payload")
+            return
+        }
+        val displayMessage = when (incoming) {
+            null -> parsed.message
+            is VeilMessageCrypto.Incoming.Ok -> incoming.text
+            else -> "\uD83D\uDD12 Encrypted VEIL message \u2014 matching pairing key required or authentication failed."
+        }
+        if (incoming is VeilMessageCrypto.Incoming.Rejected) {
+            emitDiagnostic("CRYPTO", "Encrypted payload could not be authenticated for this contact", false)
+        }
+
+        // Messaging apps reuse one notification key per chat, so the key alone is not a duplicate.
         val isDuplicate = withContext(Dispatchers.IO) {
-            val hasKey = !parsed.notificationKey.isNullOrBlank() &&
-                database.protectedEventDao().hasEventWithNotificationKey(parsed.notificationKey) > 0
-            val hasRecentContent = database.protectedEventDao().isRecentDuplicate(
+            database.protectedEventDao().isRecentDuplicate(
                 conversationId = targetConversation,
-                realMessage = parsed.message,
+                realMessage = displayMessage,
                 minTimestamp = parsed.timestamp - 10000L
             ) > 0
-            hasKey || hasRecentContent
         }
         if (isDuplicate) {
-            emitDiagnostic("DEDUP", "Ignored duplicate notification event (${parsed.notificationKey ?: targetConversation})")
+            suppressOriginal(sbn)
+            emitDiagnostic("DEDUP", "Ignored duplicate notification event")
             return
         }
 
@@ -354,16 +371,6 @@ class VeilNotificationListener : BaseNotificationListenerService() {
             }
         }
 
-        val decryptedIncoming = if (VeilMessageCrypto.isEncryptedPayload(parsed.message)) {
-            VeilMessageCrypto.decrypt(this, matchedRule.contactName, parsed.message)
-        } else parsed.message
-        val displayMessage = decryptedIncoming ?: "🔒 Encrypted VEIL message — matching pairing key required or payload authentication failed."
-        if (VeilMessageCrypto.isEncryptedPayload(parsed.message) && decryptedIncoming == null) {
-            emitDiagnostic("CRYPTO", "Encrypted payload could not be authenticated/decrypted for this contact", false)
-        } else if (VeilMessageCrypto.isEncryptedPayload(parsed.message)) {
-            emitDiagnostic("CRYPTO", "Incoming VEIL payload authenticated and decrypted")
-        }
-
         val protectedEvent = ProtectedEvent(
             timestamp = parsed.timestamp,
             sourcePackage = parsed.packageName,
@@ -384,17 +391,8 @@ class VeilNotificationListener : BaseNotificationListenerService() {
         }
         val eventWithId = protectedEvent.copy(id = insertedId)
 
-        // Persist first; suppress only this matched notification, never unchecked grouped siblings.
-        if (preferences.isHideOriginalEnabled) {
-            try {
-                sbn.key?.let { cancelNotification(it) }
-                emitDiagnostic("SUPPRESS", "Requested suppression of the matched notification")
-            } catch (_: SecurityException) {
-                emitDiagnostic("SUPPRESS", "Android restricted notification suppression", false)
-            } catch (e: Exception) {
-                emitDiagnostic("SUPPRESS", "Notification suppression failed (${e.javaClass.simpleName})", false)
-            }
-        }
+        // Persist first, then suppress only this matched notification.
+        suppressOriginal(sbn)
 
         // 4. Update interception counter
         preferences.incrementInterceptionsCount()
@@ -402,6 +400,18 @@ class VeilNotificationListener : BaseNotificationListenerService() {
         // 5. Immediately post the replacement VEIL notification containing configured privacy disguise
         notificationManager.postRuleDecoyNotification(eventWithId, matchedRule)
         emitDiagnostic("POST", "Replacement alert posted: '$finalDecoySender: $finalDecoyMessage'")
+    }
+
+    private fun suppressOriginal(sbn: StatusBarNotification) {
+        if (!preferences.isHideOriginalEnabled) return
+        try {
+            sbn.key?.let { cancelNotification(it) }
+            emitDiagnostic("SUPPRESS", "Requested suppression of the matched notification")
+        } catch (_: SecurityException) {
+            emitDiagnostic("SUPPRESS", "Android restricted notification suppression", false)
+        } catch (e: Exception) {
+            emitDiagnostic("SUPPRESS", "Notification suppression failed (${e.javaClass.simpleName})", false)
+        }
     }
 
     override suspend fun applyPrivacyTransformation(

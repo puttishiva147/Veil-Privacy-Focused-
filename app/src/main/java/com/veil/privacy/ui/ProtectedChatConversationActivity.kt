@@ -644,7 +644,7 @@ class ProtectedChatConversationActivity : AppCompatActivity() {
                     "• Replies typed here are dispatched through Android's official RemoteInput action exposed by the source app.\n\n" +
                     "• Stickers and media attachments are shared via Android's official Photo Picker.\n\n" +
                     "• Calls can be answered or declined directly when call notifications are active.\n\n" +
-                    "• All captured messages remain 100% locally on your device in encrypted sandboxed storage."
+                    "• Captured messages stay in VEIL's private app storage on this device. VEIL does not yet encrypt this history itself."
         )
     }
 }
