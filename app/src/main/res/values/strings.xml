@@ -43,7 +43,7 @@
     <string name="dashboard_action_learn_title">Sensor Detection</string>
     <string name="dashboard_action_learn_desc">Capture sender identity from the next incoming event</string>
     <string name="dashboard_action_inbox_title">Private Vault</string>
-    <string name="dashboard_action_inbox_desc">Encrypted log of disguised notifications (Double-tap to inspect)</string>
+    <string name="dashboard_action_inbox_desc">Local log of disguised notifications (Double-tap to inspect)</string>
     <string name="dashboard_action_test_title">Pipeline Diagnostic</string>
     <string name="dashboard_action_test_desc">Execute local pipeline verification event</string>
     <string name="dashboard_action_settings_title">System Configuration</string>

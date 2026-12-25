@@ -17,6 +17,7 @@ import javax.crypto.spec.SecretKeySpec
 object VeilMessageCrypto {
     private const val PREFS = "veil_message_crypto"
     private const val PREFIX = "VEIL1:"
+    private const val MAX_SEEN = 5000
     private const val MASTER_ALIAS = "veil_message_wrapping_key"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val TAG_BITS = 128
@@ -28,6 +29,7 @@ object VeilMessageCrypto {
     fun generatePairingKey(context: Context, contactName: String): String {
         val raw = ByteArray(32).also { SecureRandom().nextBytes(it) }
         storeKey(context, contactName, raw)
+        setRole(context, contactName, 'A')
         return Base64.encodeToString(raw, Base64.NO_WRAP)
     }
 
@@ -36,15 +38,56 @@ object VeilMessageCrypto {
             val raw = Base64.decode(encoded.trim(), Base64.DEFAULT)
             if (raw.size != 32) return false
             storeKey(context, contactName, raw)
+            setRole(context, contactName, 'B')
             raw.fill(0)
             true
         } catch (_: Exception) { false }
     }
 
-    fun isEncryptedPayload(value: String): Boolean = value.startsWith(PREFIX)
+    fun isEncryptedPayload(value: String): Boolean = value.startsWith(PREFIX) || value.startsWith(VeilProtocol.PREFIX)
+
+    sealed class Incoming {
+        data class Ok(val text: String) : Incoming()
+        object Replay : Incoming()
+        object Rejected : Incoming()
+    }
+
+    @Synchronized
+    fun receive(context: Context, contactName: String, payload: String): Incoming {
+        val role = role(context, contactName)
+        // Keys paired before 4.5.9 have no role and stay on VEIL1. New pairings accept VEIL2 only.
+        if (role == null) {
+            if (!payload.startsWith(PREFIX)) return Incoming.Rejected
+            return decrypt(context, contactName, payload)?.let { Incoming.Ok(it) } ?: Incoming.Rejected
+        }
+        return try {
+            val key = loadKey(context, contactName) ?: return Incoming.Rejected
+            val peer = if (role == 'A') 'B' else 'A'
+            val opened = VeilProtocol.open(VeilProtocol.directionKey(key.encoded, peer), payload)
+                ?: return Incoming.Rejected
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val seenKey = "seen_" + storageKey(contactName)
+            val seen = prefs.getString(seenKey, "").orEmpty().split(",").filter { it.isNotEmpty() }
+            if (opened.messageId in seen) return Incoming.Replay
+            prefs.edit().putString(seenKey, (seen + opened.messageId).takeLast(MAX_SEEN).joinToString(",")).commit()
+            Incoming.Ok(opened.text)
+        } catch (_: Exception) { Incoming.Rejected }
+    }
+
+    private fun role(context: Context, contactName: String): Char? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("role_" + storageKey(contactName), null)?.firstOrNull()
+
+    private fun setRole(context: Context, contactName: String, role: Char) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("role_" + storageKey(contactName), role.toString()).apply()
+    }
 
     fun encrypt(context: Context, contactName: String, plaintext: String): String {
         val key = loadKey(context, contactName) ?: throw IllegalStateException("Pair this contact before sending encrypted messages")
+        role(context, contactName)?.let {
+            return VeilProtocol.seal(VeilProtocol.directionKey(key.encoded, it), plaintext)
+        }
         val nonce = ByteArray(NONCE_BYTES).also { SecureRandom().nextBytes(it) }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(TAG_BITS, nonce))
