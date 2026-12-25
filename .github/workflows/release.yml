@@ -2,18 +2,31 @@ name: VEIL Direct Website APK Publish
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish a GitHub Release with the signed APK and checksum"
+        type: boolean
+        required: false
+        default: true
+      publish_website:
+        description: "Update docs/VEIL.apk, docs/version.json, and docs/index.html on main"
+        type: boolean
+        required: false
+        default: true
   push:
-    branches: [main]
-    paths:
-      - "app/build.gradle.kts"
-      - ".github/workflows/release.yml"
+    tags:
+      - "v*.*.*"
 
 permissions:
   contents: write
 
+concurrency:
+  group: veil-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
-    name: Test, sign, and publish APK directly to website
+    name: Test, sign, verify, and publish VEIL release APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -44,48 +57,165 @@ jobs:
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/build-tools/36.0.0" >> "$GITHUB_PATH"
 
-      - name: Read app version
+      - name: Read and validate app version
         shell: bash
         run: |
           set -euo pipefail
           VERSION_NAME="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
+          VERSION_CODE="$(sed -n 's/^[[:space:]]*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts | head -n 1)"
+          APP_ID="$(sed -n 's/^[[:space:]]*applicationId = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n 1)"
           test -n "$VERSION_NAME"
-          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          test -n "$VERSION_CODE"
+          test "$APP_ID" = "com.veil.privacy"
 
-      - name: Validate signing secrets and prepare keystore
+          if ! [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::versionName '$VERSION_NAME' must follow Semantic Versioning (MAJOR.MINOR.PATCH)." >&2
+            exit 1
+          fi
+
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            EXPECTED_TAG="v${VERSION_NAME}"
+            if [ "${GITHUB_REF_NAME:-}" != "$EXPECTED_TAG" ]; then
+              echo "::error::Release tag '${GITHUB_REF_NAME:-}' does not match app/build.gradle.kts versionName '${VERSION_NAME}' (expected '${EXPECTED_TAG}')." >&2
+              exit 1
+            fi
+          fi
+
+          PREV_VERSION_CODE=""
+          if [ -f docs/version.json ]; then
+            PREV_VERSION_CODE="$(python3 -c 'import json,sys; d=json.load(open("docs/version.json")); print(d.get("versionCode","") if isinstance(d.get("versionCode"), int) else "")')"
+          fi
+          if [ -n "$PREV_VERSION_CODE" ] && [ "$VERSION_CODE" -le "$PREV_VERSION_CODE" ] && [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            echo "::error::versionCode ${VERSION_CODE} must be strictly greater than previously published versionCode ${PREV_VERSION_CODE}." >&2
+            exit 1
+          fi
+
+          echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "PREV_VERSION_CODE=$PREV_VERSION_CODE" >> "$GITHUB_ENV"
+          echo "Validated release target: ${APP_ID} ${VERSION_NAME} (versionCode=${VERSION_CODE})"
+
+      - name: Validate signing secrets and restore keystore
         shell: bash
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || 'veil-release' }}
+          EXPECTED_SIGNING_CERT_SHA256: ${{ vars.EXPECTED_SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
           for name in RELEASE_KEYSTORE_BASE64 RELEASE_STORE_PASSWORD RELEASE_KEY_PASSWORD; do
             if [ -z "${!name:-}" ]; then
-              echo "Required Actions secret is missing: $name" >&2
+              echo "::error::Required Actions secret is missing: $name" >&2
               exit 1
             fi
           done
           KEYSTORE_PATH="$RUNNER_TEMP/veil-release.jks"
-          # Normalize clipboard-added whitespace/line breaks before strict decoding.
-          printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
-          chmod 600 "$KEYSTORE_PATH"
-          test -s "$KEYSTORE_PATH"
-          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null
-          echo "KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-          echo "KEY_ALIAS=$RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
+          python3 scripts/restore_release_keystore.py "$KEYSTORE_PATH"
+
+          if ! KEYTOOL_OUT="$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$RELEASE_STORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" 2>&1)"; then
+            echo "::error::Could not open keystore or find alias '${RELEASE_KEY_ALIAS}'. Check RELEASE_STORE_PASSWORD and RELEASE_KEY_ALIAS." >&2
+            exit 1
+          fi
+          CERT_FP="$(printf '%s\n' "$KEYTOOL_OUT" | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*\([0-9A-Fa-f:]*\).*/\1/p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$CERT_FP" ]; then
+            echo "::error::Could not read public SHA-256 certificate fingerprint for alias '${RELEASE_KEY_ALIAS}'." >&2
+            exit 1
+          fi
+          echo "Restored keystore alias '${RELEASE_KEY_ALIAS}' (public cert SHA-256: ${CERT_FP})"
+
+          if [ -n "${EXPECTED_SIGNING_CERT_SHA256:-}" ]; then
+            NORM_PIN="$(printf '%s' "$EXPECTED_SIGNING_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+            if [ "$CERT_FP" != "$NORM_PIN" ]; then
+              echo "::error::Restored keystore certificate SHA-256 (${CERT_FP}) does not match pinned EXPECTED_SIGNING_CERT_SHA256 (${NORM_PIN}). Aborting to prevent breaking APK updates." >&2
+              exit 1
+            fi
+            echo "Verified restored keystore matches pinned EXPECTED_SIGNING_CERT_SHA256."
+          else
+            echo "::warning::Repository variable EXPECTED_SIGNING_CERT_SHA256 is not set. Set it to ${CERT_FP} after confirming this is VEIL's permanent release key."
+          fi
 
       - name: Run unit tests
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
 
       - name: Build signed release APK
         env:
+          KEYSTORE_PATH: ${{ runner.temp }}/veil-release.jks
           STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || 'veil-release' }}
         run: ./gradlew --no-daemon --stacktrace :app:assembleRelease
 
-      - name: Publish direct APK on the GitHub Pages website
+      - name: Verify APK signature, package ID, version, and cert pin
+        shell: bash
+        env:
+          EXPECTED_SIGNING_CERT_SHA256: ${{ vars.EXPECTED_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          ARGS=(
+            "$APK_PATH"
+            --expected-package "$APP_ID"
+            --expected-version-name "$VERSION_NAME"
+            --expected-version-code "$VERSION_CODE"
+            --github-env "$GITHUB_ENV"
+          )
+          if [ -n "${EXPECTED_SIGNING_CERT_SHA256:-}" ]; then
+            ARGS+=(--expected-cert-sha256 "$EXPECTED_SIGNING_CERT_SHA256")
+          fi
+          if [ -n "${PREV_VERSION_CODE:-}" ] && [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            ARGS+=(--min-version-code "$PREV_VERSION_CODE")
+          fi
+          bash scripts/verify_apk_release.sh "${ARGS[@]}"
+
+          RELEASE_APK="app/build/outputs/apk/release/VEIL-${VERSION_NAME}.apk"
+          cp "$APK_PATH" "$RELEASE_APK"
+          (cd "$(dirname "$RELEASE_APK")" && sha256sum "$(basename "$RELEASE_APK")" > "$(basename "$RELEASE_APK").sha256")
+
+          {
+            echo "### VEIL ${VERSION_NAME} (versionCode ${VERSION_CODE})"
+            echo ""
+            echo "- **Package ID:** \`${APP_ID}\`"
+            echo "- **APK SHA-256:** \`$(awk '{print $1}' "${RELEASE_APK}.sha256")\`"
+            echo "- **Signing cert SHA-256:** \`${CERT_SHA256}\`"
+            echo "- **Signer DN:** \`${APK_SIGNER_DN}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload signed release APK artifact
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: VEIL-release-apk
+          path: |
+            app/build/outputs/apk/release/VEIL-${{ env.VERSION_NAME }}.apk
+            app/build/outputs/apk/release/VEIL-${{ env.VERSION_NAME }}.apk.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+
+      - name: Publish GitHub Release
+        if: (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION_NAME }}
+          name: VEIL ${{ env.VERSION_NAME }}
+          body: |
+            Production-signed VEIL release APK (${{ env.APP_ID }}).
+
+            - **Version:** ${{ env.VERSION_NAME }} (`versionCode ${{ env.VERSION_CODE }}`)
+            - **APK SHA-256:** `${{ env.APK_SHA256 }}`
+            - **Signing Certificate SHA-256:** `${{ env.CERT_SHA256 }}`
+            - **Signer DN:** `${{ env.APK_SIGNER_DN }}`
+          prerelease: false
+          draft: false
+          make_latest: "true"
+          files: |
+            app/build/outputs/apk/release/VEIL-${{ env.VERSION_NAME }}.apk
+            app/build/outputs/apk/release/VEIL-${{ env.VERSION_NAME }}.apk.sha256
+
+      - name: Check out main for website publishing
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.publish_website)
         uses: actions/checkout@v4.2.2
         with:
           ref: main
@@ -93,6 +223,7 @@ jobs:
           persist-credentials: true
 
       - name: Update website download and public version manifest
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref_type == 'tag') || (github.event_name == 'workflow_dispatch' && inputs.publish_website)
         shell: bash
         run: |
           set -euo pipefail
@@ -100,39 +231,53 @@ jobs:
           APK_PATH="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK_PATH"
           cp "$APK_PATH" site/docs/VEIL.apk
-          python3 - "$VERSION_NAME" <<'PY'
+          python3 - "$VERSION_NAME" "$VERSION_CODE" "$APK_SHA256" "$CERT_SHA256" <<'PY'
           import json
           import pathlib
           import sys
 
-          version = sys.argv[1]
+          version, version_code, apk_sha256, cert_sha256 = sys.argv[1:5]
           manifest = pathlib.Path("site/docs/version.json")
           manifest.write_text(json.dumps({
               "version": version,
-              "notes": "VEIL " + version + ": responsive app selection, production UI hardening, and improved local credential hashing."
-          }, indent=2), encoding="utf-8")
+              "versionCode": int(version_code),
+              "downloadUrl": f"https://github.com/puttishiva147/Veil-Privacy-Focused-/releases/download/v{version}/VEIL-{version}.apk",
+              "sha256": apk_sha256,
+              "certSha256": cert_sha256,
+              "notes": f"VEIL {version}: signed production release."
+          }, indent=2) + "\n", encoding="utf-8")
 
           index = pathlib.Path("site/docs/index.html")
           html = index.read_text(encoding="utf-8")
-          html = html.replace(
+          for old_url in (
+              "https://drive.google.com/file/d/1tMkVvXTu-bcIylz6fBhFoK18Apf0SULy/view?usp=drivesdk",
               "https://drive.google.com/uc?export=download&id=131A2wRYQ1HX-7l_on498r1z735y6KmVD",
-              "./VEIL.apk"
-          )
+          ):
+            html = html.replace(
+                f'href="{old_url}" target="_blank" rel="noopener noreferrer">Download APK <span aria-hidden="true">↗</span>',
+                'href="./VEIL.apk" download>Download APK <span aria-hidden="true">↓</span>'
+            )
+            html = html.replace(
+                f'href="{old_url}" target="_blank" rel="noopener noreferrer">Download APK</a>',
+                'href="./VEIL.apk" download>Download APK</a>'
+            )
+            html = html.replace(old_url, "./VEIL.apk")
           html = html.replace(
-              'href="./VEIL.apk" target="_blank" rel="noopener noreferrer">Download for Android ↗',
-              'href="./VEIL.apk" download>Download for Android ↓'
+              "Open the Google Drive file, download the APK, then follow the installation prompts on your phone.",
+              "Download the signed VEIL APK directly from this page, then follow the installation prompts on your phone."
           )
-          html = html.replace(
-              'href="./VEIL.apk" target="_blank" rel="noopener noreferrer">Download APK ↧',
-              'href="./VEIL.apk" download>Download APK ↓'
-          )
-          html = html.replace(">Releases</a>", ">Download APK</a>")
           index.write_text(html, encoding="utf-8")
           PY
           git -C site config user.name "github-actions[bot]"
           git -C site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C site add docs/VEIL.apk docs/version.json docs/index.html
           if ! git -C site diff --cached --quiet; then
-            git -C site commit -m "Publish VEIL $VERSION_NAME direct APK download"
+            git -C site commit -m "Publish VEIL $VERSION_NAME signed APK download"
             git -C site push origin HEAD:main
           fi
+
+      - name: Remove temporary release keystore
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/veil-release.jks"

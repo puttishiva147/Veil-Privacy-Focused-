@@ -132,14 +132,15 @@ The app's source defines the name **VEIL** and expands it as **Variable Event Id
 
 ## Release and version information
 
-- Source version: **4.5.6** (version code **40**).
-- The version is authoritative in `app/build.gradle.kts`; release tags must match the version name, for example `v4.5.6`.
+- Source version on `main`: **4.5.8** (version code **42**). (Prerelease `v4.5.9-rc.1` / open PR #26 use `4.5.9` / version code `43`.)
+- The version is authoritative in `app/build.gradle.kts`; release tags must match the version name, for example `v4.5.8`.
+- See [RELEASE_SIGNING.md](RELEASE_SIGNING.md) for the current signing-certificate audit, `RELEASE_KEYSTORE_BASE64` recovery steps, and `EXPECTED_SIGNING_CERT_SHA256` certificate pinning.
 - Official release assets are published at [GitHub Releases](https://github.com/puttishiva147/Veil-Privacy-Focused-/releases) only after the release workflow succeeds.
 - A source version or successful debug build is not the same as a published, production-signed release.
 
 ## Maintainer: configure production signing
 
-Before the first official release, create a dedicated release keystore on a trusted machine. Do not reuse or publish the debug keystore. Keep a secure offline backup of the keystore and both passwords; losing the release key can prevent future updates from installing over the published app.
+Before the first official release, create a dedicated release keystore on a trusted machine (or recover the existing permanent keystore if you already have one). Do not reuse or publish the debug keystore. Keep a secure offline backup of the keystore and both passwords; losing the release key can prevent future updates from installing over the published app.
 
 Example on Linux/macOS (the command prompts for identifying details and passwords):
 
@@ -155,16 +156,18 @@ Do not put either file inside the repository. In the repository, open **Settings
 - `RELEASE_KEY_PASSWORD`: the private key password.
 - `RELEASE_KEY_ALIAS`: `veil-release` (or the alias you created).
 
+Also add the **repository variable** `EXPECTED_SIGNING_CERT_SHA256` (public SHA-256 certificate fingerprint) so every future release is checked against the exact same signing identity.
+
 After adding the secrets, securely remove the temporary base64 file and retain the original keystore backup offline. Never paste secret values into issues, commits, or workflow logs.
 
-From the repository root, after the four Actions secrets are configured and after confirming that the tag does not already exist:
+From the repository root, after the Actions secrets are configured and after confirming that the tag does not already exist:
 
 ```bash
-git tag -a v4.5.6 -m "VEIL 4.5.6"
-git push origin v4.5.6
+git tag -a v<MAJOR.MINOR.PATCH> -m "VEIL <MAJOR.MINOR.PATCH>"
+git push origin v<MAJOR.MINOR.PATCH>
 ```
 
-The tag must match the current `versionName` in `app/build.gradle.kts`. The workflow checks that match before building and publishing.
+The tag must match the current `versionName` in `app/build.gradle.kts`. The workflow verifies the tag match, SemVer format, monotonic `versionCode`, APK signature, and pinned certificate before publishing.
 
 ## Troubleshooting
 
